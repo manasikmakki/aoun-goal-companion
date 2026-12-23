@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Use TanStack file routes for the five main sections and a shared React context for session-only frontend demo state; this keeps navigation consistent without implying persisted accounts.
+- Isolate deterministic demo planning in a client-safe module so a real provider can replace it later without changing the chat UI.
