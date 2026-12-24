@@ -10,6 +10,7 @@ export type Task = {
   done: number;
   due: string;
   dueAr: string;
+  sourceKey?: string;
 };
 export const initialTasks: Task[] = [
   {
@@ -99,5 +100,11 @@ export function buildPlan(goal: string, lang: Lang): string[] {
         "Review your progress and adjust the plan.",
       ];
 }
-export type Message = { role: "user" | "assistant"; text: string; plan?: string[] };
+export type Message = {
+  role: "user" | "assistant";
+  text: string;
+  plan?: string[];
+  personalizedPlan?: import("./ai-schema").PersonalizedPlan;
+  sourceKey?: string;
+};
 export type Conversation = { id: number; title: string; messages: Message[] };

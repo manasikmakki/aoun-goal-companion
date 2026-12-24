@@ -32,7 +32,7 @@ const nav = [
   { to: "/settings", en: "Settings", ar: "الإعدادات", icon: Settings },
 ] as const;
 export function AounShell({ children }: { children: ReactNode }) {
-  const { t, lang, setLang } = useAoun();
+  const { t, lang, setLang, user, aiVerified } = useAoun();
   const path = useRouterState({ select: (s) => s.location.pathname });
   return (
     <div className="app-shell" dir={lang === "ar" ? "rtl" : "ltr"}>
@@ -74,7 +74,9 @@ export function AounShell({ children }: { children: ReactNode }) {
             <span className="avatar">Y</span>
             <div>
               <strong>{t("Your workspace", "مساحتك الخاصة")}</strong>
-              <small>{t("Personal demo account", "حساب تجريبي شخصي")}</small>
+              <small>
+                {user ? t("Private account", "حساب خاص") : t("Guest workspace", "مساحة الزائر")}
+              </small>
             </div>
             <ChevronDown size={15} />
           </div>
@@ -98,7 +100,7 @@ export function AounShell({ children }: { children: ReactNode }) {
           <div className="topbar-actions">
             <span className="demo-pill">
               <span />
-              {t("Demo workspace", "مساحة تجريبية")}
+              {user ? t("Private workspace", "مساحة خاصة") : t("Guest workspace", "مساحة الزائر")}
             </span>
             <button
               className="language-button"
@@ -108,7 +110,9 @@ export function AounShell({ children }: { children: ReactNode }) {
               <Globe2 size={17} />
               <span>{lang === "en" ? "العربية" : "English"}</span>
             </button>
-            <span className="avatar top-avatar">Y</span>
+            <Link to="/settings" className="topbar-account">
+              {user ? t("Account", "الحساب") : t("Sign in", "تسجيل الدخول")}
+            </Link>
           </div>
         </header>
         <main className="main-content">{children}</main>
@@ -117,7 +121,12 @@ export function AounShell({ children }: { children: ReactNode }) {
           <span>{t("Thoughtfully designed. Built around you.", "صُمم بعناية. من أجلك.")}</span>
           <span>
             <span className="status-dot" />
-            {t("Frontend demo · No live integrations", "عرض تجريبي · لا توجد تكاملات نشطة")}
+            {aiVerified
+              ? t(
+                  "OpenAI verified · No autonomous actions",
+                  "OpenAI تم التحقق · لا يوجد تنفيذ تلقائي",
+                )
+              : t("OpenAI connected · Services are previews", "OpenAI متصل · الخدمات معاينات")}
           </span>
         </footer>
       </div>

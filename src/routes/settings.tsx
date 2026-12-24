@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Globe2, LayoutGrid, Info, ShieldCheck, Check } from "lucide-react";
 import { useAoun } from "@/components/aoun-context";
+import { SignIn } from "@/components/sign-in";
 import { Switch } from "@/components/ui/switch";
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -8,7 +9,7 @@ export const Route = createFileRoute("/settings")({
       { title: "Settings — AOUN AI" },
       {
         name: "description",
-        content: "Choose your language and customize your AOUN AI demo workspace.",
+        content: "Choose your language and customize your AOUN AI workspace.",
       },
       { property: "og:title", content: "Settings — AOUN AI" },
       { property: "og:description", content: "Make your workspace feel like you." },
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/settings")({
   component: Settings,
 });
 function Settings() {
-  const { t, lang, setLang, compact, setCompact } = useAoun();
+  const { t, lang, setLang, compact, setCompact, aiVerified } = useAoun();
   return (
     <>
       <div className="page-heading">
@@ -34,6 +35,7 @@ function Settings() {
           </p>
         </div>
       </div>
+      <SignIn />
       <section className="settings-card">
         <h2>
           <Globe2 size={21} />
@@ -74,13 +76,38 @@ function Settings() {
         </h2>
         <p>
           {t(
-            "AOUN AI is currently a frontend demonstration. Conversations and tasks last for this browser session and reset on refresh. No account is created, and no live AI, external services, or autonomous agents are connected.",
-            "عون هو حالياً عرض تجريبي للواجهة. المحادثات والمهام تستمر لهذه الجلسة وتُعاد عند التحديث. لا يتم إنشاء حساب، ولا توجد خدمات ذكاء اصطناعي أو خدمات خارجية أو وكلاء متصلون.",
+            "Real OpenAI responses and personalized bilingual plans are available after sign-in. Saved tasks are private and persist across refreshes. Conversations are session-only. External services and autonomous actions remain unavailable.",
+            "استجابات OpenAI الحقيقية والخطط ثنائية اللغة متاحة بعد تسجيل الدخول. المهام المحفوظة خاصة وتبقى بعد التحديث. المحادثات للجلسة فقط. الخدمات الخارجية والتنفيذ التلقائي غير متاحين.",
           )}
         </p>
+        <ul className="feature-list">
+          <li>
+            {t(
+              "Saved tasks · Save, edit and complete your private plans.",
+              "المهام المحفوظة · احفظ خططك الخاصة وعدلها وأكملها.",
+            )}
+          </li>
+          <li>
+            {aiVerified
+              ? t(
+                  "OpenAI · A real response was verified in this session.",
+                  "OpenAI · تم التحقق من استجابة حقيقية في هذه الجلسة.",
+                )
+              : t(
+                  "OpenAI · Connected; send a message to verify a response in this session.",
+                  "OpenAI · متصل؛ أرسل رسالة للتحقق من استجابة في هذه الجلسة.",
+                )}
+          </li>
+          <li>
+            {t(
+              "Services · Planning previews only, not bookings or payments.",
+              "الخدمات · معاينات تخطيط فقط، وليست حجوزات أو مدفوعات.",
+            )}
+          </li>
+        </ul>
         <div className="settings-meta">
           <Info size={16} />
-          {t("AOUN AI · Demo version 1.0", "عون · النسخة التجريبية ١.٠")}
+          {t("AOUN AI · Version 2.0", "عون · النسخة ٢.٠")}
         </div>
       </section>
     </>

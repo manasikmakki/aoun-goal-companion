@@ -1,23 +1,91 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { initialTasks, type Task, type Lang, type Conversation } from "@/lib/demo";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useRouter } from "@tanstack/react-router";
+import type { User } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import { listTasks, saveTask, updateTask } from "@/lib/tasks.functions";
+import { initialTasks, type Lang, type Conversation } from "@/lib/demo";
 const Context = createContext<ReturnType<typeof useAppState> | null>(null);
 function useAppState() {
   const [lang, setLang] = useState<Lang>("en");
-  const [tasks, setTasks] = useState<Task[]>(initialTasks);
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeChat, setActiveChat] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
   const [compact, setCompact] = useState(false);
+  const [aiVerified, setAiVerified] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState("");
+  const currentUser = useRef<string | null>(null);
   const t = (en: string, ar: string) => (lang === "en" ? en : ar);
+  const qc = useQueryClient();
+  const router = useRouter();
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   }, [lang]);
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      const next = session?.user ?? null;
+      if (next?.id !== currentUser.current) {
+        currentUser.current = next?.id ?? null;
+        void qc.cancelQueries();
+        qc.clear();
+        setConversations([]);
+        setActiveChat(null);
+        setDraft("");
+        setAiError("");
+        setAiVerified(false);
+      }
+      setUser(next);
+      setAuthReady(true);
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED")
+        void router.invalidate();
+    });
+    return () => subscription.unsubscribe();
+  }, [qc, router]);
+  const fetchTasks = useServerFn(listTasks);
+  const saveFn = useServerFn(saveTask);
+  const updateFn = useServerFn(updateTask);
+  const taskQuery = useInfiniteQuery({
+    queryKey: ["tasks", user?.id],
+    queryFn: ({ pageParam }) => fetchTasks({ data: { offset: pageParam } }),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) =>
+      last.length === 50 ? pages.reduce((n, p) => n + p.length, 0) : undefined,
+    enabled: authReady && !!user,
+    retry: false,
+  });
+  const tasks = user ? (taskQuery.data?.pages.flat() ?? []) : initialTasks;
+  const saveMutation = useMutation({
+    mutationFn: saveFn,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
+  });
+  const updateMutation = useMutation({
+    mutationFn: updateFn,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
+    onError: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
+  });
+  async function signOut() {
+    await qc.cancelQueries();
+    qc.clear();
+    await supabase.auth.signOut();
+  }
   return {
     lang,
     setLang,
+    user,
+    authReady,
+    currentUser,
+    signOut,
     tasks,
-    setTasks,
+    taskQuery,
+    saveMutation,
+    updateMutation,
     conversations,
     setConversations,
     activeChat,
@@ -27,11 +95,17 @@ function useAppState() {
     compact,
     setCompact,
     t,
+    aiVerified,
+    setAiVerified,
+    aiBusy,
+    setAiBusy,
+    aiError,
+    setAiError,
   };
 }
 export function AounProvider({ children }: { children: ReactNode }) {
-  const state = useAppState();
-  return <Context.Provider value={state}>{children}</Context.Provider>;
+  const value = useAppState();
+  return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useAoun() {
   const ctx = useContext(Context);

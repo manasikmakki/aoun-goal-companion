@@ -1,9 +1,24 @@
-import { ArrowUpRight, CalendarDays, Check, Plane, Heart, Wallet, Flag } from "lucide-react";
+import { useState } from "react";
+import {
+  ArrowUpRight,
+  CalendarDays,
+  Check,
+  Plane,
+  Heart,
+  Wallet,
+  Flag,
+  LoaderCircle,
+} from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useAoun } from "./aoun-context";
-import { progress, advanceTask, type Task } from "@/lib/demo";
+import { progress, type Task } from "@/lib/demo";
 export function TaskCard({ task, detailed = false }: { task: Task; detailed?: boolean }) {
-  const { t, lang, setTasks } = useAoun();
+  const { t, lang, user, updateMutation } = useAoun();
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState("");
+  const [due, setDue] = useState("");
+  const busy = updateMutation.isPending && updateMutation.variables?.data.id === task.id;
+  const error = updateMutation.isError && updateMutation.variables?.data.id === task.id;
   const Icon = task.id === 1 ? Plane : task.id === 2 ? Heart : task.id === 3 ? Wallet : Flag;
   const percent = progress(task);
   return (
@@ -46,12 +61,20 @@ export function TaskCard({ task, detailed = false }: { task: Task; detailed?: bo
         </span>
         {detailed ? (
           <button
-            disabled={percent === 100}
+            disabled={percent === 100 || busy || !user}
             onClick={() =>
-              setTasks((ts) => ts.map((item) => (item.id === task.id ? advanceTask(item) : item)))
+              updateMutation.mutate({
+                data: { action: "advance", id: task.id, expectedDone: task.done },
+              })
             }
           >
-            {percent === 100 ? <Check size={17} /> : t("Complete next step", "أكمل الخطوة التالية")}
+            {busy ? (
+              <LoaderCircle size={15} className="spin" />
+            ) : percent === 100 ? (
+              <Check size={17} />
+            ) : (
+              t("Complete next step", "أكمل الخطوة التالية")
+            )}
           </button>
         ) : (
           <Link
@@ -62,6 +85,52 @@ export function TaskCard({ task, detailed = false }: { task: Task; detailed?: bo
           </Link>
         )}
       </div>
+      {detailed && user && (
+        <button
+          className="edit-task-button"
+          onClick={() => {
+            setTitle(lang === "en" ? task.title : task.titleAr);
+            setDue(lang === "en" ? task.due : task.dueAr);
+            setEditing(!editing);
+          }}
+        >
+          {editing ? t("Cancel edit", "إلغاء التعديل") : t("Edit task", "تعديل المهمة")}
+        </button>
+      )}
+      {editing && (
+        <form
+          className="task-edit"
+          onSubmit={(e) => {
+            e.preventDefault();
+            updateMutation.mutate(
+              { data: { action: "edit", id: task.id, title: title.trim(), due: due.trim(), lang } },
+              { onSuccess: () => setEditing(false) },
+            );
+          }}
+        >
+          <label>
+            {t("Task title", "عنوان المهمة")}
+            <input
+              required
+              maxLength={300}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </label>
+          <label>
+            {t("Deadline", "الموعد")}
+            <input required maxLength={100} value={due} onChange={(e) => setDue(e.target.value)} />
+          </label>
+          <button className="primary-button" disabled={busy || !title.trim() || !due.trim()}>
+            {busy ? t("Saving…", "جارٍ الحفظ…") : t("Save changes", "حفظ التغييرات")}
+          </button>
+        </form>
+      )}
+      {error && (
+        <p className="error-text" role="alert">
+          {t("Could not update this task. Please try again.", "تعذر تحديث المهمة. حاول مرة أخرى.")}
+        </p>
+      )}
     </article>
   );
 }

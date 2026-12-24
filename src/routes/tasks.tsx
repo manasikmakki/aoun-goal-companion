@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus, ListTodo } from "lucide-react";
 import { useAoun } from "@/components/aoun-context";
+import { SignIn } from "@/components/sign-in";
 import { TaskCard } from "@/components/task-card";
 export const Route = createFileRoute("/tasks")({
   head: () => ({
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/tasks")({
   component: Tasks,
 });
 function Tasks() {
-  const { t, tasks, compact } = useAoun();
+  const { t, tasks, compact, user, authReady, taskQuery } = useAoun();
   return (
     <>
       <div className="page-heading">
@@ -38,15 +39,54 @@ function Tasks() {
       <div className="demo-notice">
         <ListTodo size={17} />
         {t(
-          "Demo tasks are kept for this session only. Refreshing resets your workspace.",
-          "المهام التجريبية محفوظة خلال هذه الجلسة فقط. التحديث يعيد المساحة إلى حالتها الأولية.",
+          user
+            ? "Your tasks are saved privately in Lovable Cloud. Complete steps or edit a title and deadline."
+            : "Sample tasks below. Sign in to save and update your own plans.",
+          user
+            ? "مهامك محفوظة بشكل خاص في Lovable Cloud. أكمل الخطوات أو عدل العنوان والموعد."
+            : "مهام نموذجية أدناه. سجل الدخول لحفظ خططك وتحديثها.",
         )}
       </div>
+      {authReady && !user && <SignIn />}
+      {user && taskQuery.isPending && (
+        <p role="status">{t("Loading your saved tasks…", "جارٍ تحميل مهامك المحفوظة…")}</p>
+      )}
+      {user && taskQuery.isError && (
+        <div role="alert" className="error-text">
+          {t("Could not load tasks.", "تعذر تحميل المهام.")}{" "}
+          <button className="outline-button" onClick={() => void taskQuery.refetch()}>
+            {t("Try again", "حاول مرة أخرى")}
+          </button>
+        </div>
+      )}
+      {user && !taskQuery.isPending && !taskQuery.isError && tasks.length === 0 && (
+        <div className="empty-tasks">
+          <h2>{t("Your next goal belongs here.", "مكان هدفك القادم هنا.")}</h2>
+          <p>
+            {t(
+              "Ask AOUN for a personalized plan, then add it to My Tasks.",
+              "اطلب من عون خطة مخصصة ثم أضفها إلى مهامي.",
+            )}
+          </p>
+          <Link className="primary-button" to="/assistant">
+            {t("Talk to AOUN", "تحدث مع عون")}
+          </Link>
+        </div>
+      )}
       <div className={`task-grid detailed-grid ${compact ? "compact-grid" : ""}`}>
         {tasks.map((task) => (
           <TaskCard key={task.id} task={task} detailed />
         ))}
       </div>
+      {taskQuery.hasNextPage && (
+        <button
+          className="outline-button load-more"
+          disabled={taskQuery.isFetchingNextPage}
+          onClick={() => void taskQuery.fetchNextPage()}
+        >
+          {t("Load more tasks", "تحميل المزيد من المهام")}
+        </button>
+      )}
     </>
   );
 }

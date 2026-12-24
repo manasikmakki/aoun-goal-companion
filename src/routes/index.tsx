@@ -37,7 +37,7 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 function Home() {
-  const { t, tasks, draft, setDraft, conversations } = useAoun();
+  const { t, tasks, draft, setDraft, conversations, user, taskQuery } = useAoun();
   const navigate = useNavigate();
   const start = (text?: string) => {
     if (text) setDraft(text);
@@ -115,14 +115,14 @@ function Home() {
       <section className="stats-grid" aria-label={t("Workspace overview", "نظرة عامة")}>
         <Stat
           icon={ListTodo}
-          label={t("Active tasks", "المهام النشطة")}
+          label={t("Active tasks shown", "المهام النشطة المعروضة")}
           value={String(tasks.filter((x) => x.done < x.steps.length).length).padStart(2, "0")}
           foot={t("A step closer to your goals", "خطوة أقرب إلى أهدافك")}
           tone="green"
         />
         <Stat
           icon={CircleCheck}
-          label={t("Steps completed", "الخطوات المكتملة")}
+          label={t("Steps completed shown", "الخطوات المكتملة المعروضة")}
           value={String(tasks.reduce((n, x) => n + x.done, 0)).padStart(2, "0")}
           foot={t("Small wins, meaningful progress", "إنجازات صغيرة، تقدم حقيقي")}
           tone="gold"
@@ -199,6 +199,38 @@ function Home() {
             <ArrowRight size={16} />
           </Link>
         </div>
+        {user && taskQuery.isPending && (
+          <p role="status">{t("Loading your saved tasks…", "جارٍ تحميل مهامك المحفوظة…")}</p>
+        )}
+        {user && taskQuery.isError && (
+          <p role="alert" className="error-text">
+            {t(
+              "Could not load your tasks. Open My Tasks to try again.",
+              "تعذر تحميل المهام. افتح مهامي للمحاولة مرة أخرى.",
+            )}
+          </p>
+        )}
+        {user && !taskQuery.isPending && !taskQuery.isError && tasks.length === 0 && (
+          <div className="empty-tasks">
+            <p>
+              {t(
+                "No saved plans yet. Start a conversation and add your first personalized plan.",
+                "لا توجد خطط محفوظة بعد. ابدأ محادثة وأضف أول خطة مخصصة.",
+              )}
+            </p>
+            <Link to="/assistant" className="text-link">
+              {t("Create your first plan", "أنشئ خطتك الأولى")}
+            </Link>
+          </div>
+        )}
+        {!user && (
+          <p className="composer-note">
+            {t(
+              "Sample plans · Sign in to see your own saved tasks.",
+              "خطط نموذجية · سجل الدخول لرؤية مهامك المحفوظة.",
+            )}
+          </p>
+        )}
         <div className="task-grid">
           {tasks.slice(0, 3).map((task) => (
             <TaskCard key={task.id} task={task} />

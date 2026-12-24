@@ -1,0 +1,10 @@
+CREATE TABLE public.tasks (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, user_id uuid NOT NULL, title text NOT NULL, title_ar text NOT NULL, category text NOT NULL DEFAULT 'Personal goal', category_ar text NOT NULL DEFAULT 'هدف شخصي', steps text[] NOT NULL, steps_ar text[] NOT NULL, done integer NOT NULL DEFAULT 0, due text NOT NULL DEFAULT 'No deadline', due_ar text NOT NULL DEFAULT 'بدون موعد', source_key text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), CONSTRAINT valid_task_progress CHECK (done >= 0 AND done <= cardinality(steps)), CONSTRAINT bilingual_steps CHECK (cardinality(steps) = cardinality(steps_ar) AND cardinality(steps) BETWEEN 1 AND 20), CONSTRAINT valid_task_title CHECK (char_length(title) BETWEEN 1 AND 300 AND char_length(title_ar) BETWEEN 1 AND 300), UNIQUE(user_id,source_key));
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.tasks TO authenticated;
+GRANT ALL ON public.tasks TO service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.tasks_id_seq TO authenticated, service_role;
+ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Owners read tasks" ON public.tasks FOR SELECT TO authenticated USING (user_id = (select auth.uid()));
+CREATE POLICY "Owners create tasks" ON public.tasks FOR INSERT TO authenticated WITH CHECK (user_id = (select auth.uid()));
+CREATE POLICY "Owners update tasks" ON public.tasks FOR UPDATE TO authenticated USING (user_id = (select auth.uid())) WITH CHECK (user_id = (select auth.uid()));
+CREATE POLICY "Owners delete tasks" ON public.tasks FOR DELETE TO authenticated USING (user_id = (select auth.uid()));
+CREATE INDEX tasks_owner_created_idx ON public.tasks(user_id,created_at DESC,id DESC);

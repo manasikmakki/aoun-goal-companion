@@ -1,16 +1,27 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { Sparkles, Plus, ArrowUp, MessageSquare, Check, ListTodo } from "lucide-react";
+import { useEffect, useRef } from "react";
+import {
+  Sparkles,
+  Plus,
+  ArrowUp,
+  MessageSquare,
+  Check,
+  ListTodo,
+  LoaderCircle,
+} from "lucide-react";
 import { useAoun } from "@/components/aoun-context";
-import { buildPlan } from "@/lib/demo";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
+import { askAoun } from "@/lib/ai.functions";
+import { aiErrorText, type PersonalizedPlan } from "@/lib/ai-schema";
+import { SignIn } from "@/components/sign-in";
 export const Route = createFileRoute("/assistant")({
   head: () => ({
     meta: [
       { title: "AI Assistant — AOUN AI" },
       {
         name: "description",
-        content:
-          "Explore your goals through an honest demo conversation and structured action plans.",
+        content: "Explore your goals with OpenAI and personalized bilingual action plans.",
       },
       { property: "og:title", content: "AI Assistant — AOUN AI" },
       { property: "og:description", content: "Turn a goal into your next actionable step." },
@@ -30,54 +41,92 @@ function Assistant() {
     setConversations,
     activeChat,
     setActiveChat,
-    setTasks,
+    user,
+    authReady,
+    currentUser,
+    tasks,
+    saveMutation,
+    aiVerified,
+    setAiVerified,
+    aiBusy,
+    setAiBusy,
+    aiError,
+    setAiError,
   } = useAoun();
-  const [saved, setSaved] = useState<string[]>([]);
+  const ask = useServerFn(askAoun);
+  const aiMutation = useMutation({ mutationFn: ask });
+  const saved = tasks.flatMap((task) => (task.sourceKey ? [task.sourceKey] : []));
   const bottom = useRef<HTMLDivElement>(null);
   const chat = conversations.find((c) => c.id === activeChat);
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [chat?.messages.length]);
-  function send() {
+  async function send() {
     const text = draft.trim();
-    if (!text) return;
+    if (!text || !user || aiBusy || text.length > 16000) return;
+    const owner = user.id;
     const id = activeChat ?? Date.now();
-    const pair = [
-      { role: "user" as const, text },
-      {
-        role: "assistant" as const,
-        text: t(
-          "Here’s a starting point for your goal. This is a sample plan, not a live AI response. Adapt the steps to fit your situation.",
-          "إليك نقطة بداية لهدفك. هذه خطة تجريبية وليست استجابة من ذكاء اصطناعي متصل. عدل الخطوات لتناسب وضعك.",
-        ),
-        plan: buildPlan(text, lang),
-      },
-    ];
+    const previous = chat?.messages ?? [];
+    const messages =
+      previous.at(-1)?.role === "user" && previous.at(-1)?.text === text
+        ? previous
+        : [...previous, { role: "user" as const, text }];
     setConversations((cs) =>
       cs.some((c) => c.id === id)
-        ? cs.map((c) => (c.id === id ? { ...c, messages: [...c.messages, ...pair] } : c))
-        : [{ id, title: text, messages: pair }, ...cs],
+        ? cs.map((c) => (c.id === id ? { ...c, messages } : c))
+        : [{ id, title: text, messages }, ...cs],
     );
     setActiveChat(id);
-    setDraft("");
+    setAiBusy(true);
+    setAiError("");
+    try {
+      const result = await aiMutation.mutateAsync({
+        data: { lang, messages: messages.slice(-30).map((m) => ({ role: m.role, text: m.text })) },
+      });
+      if (currentUser.current !== owner) return;
+      if (!result.ok) {
+        setAiError(aiErrorText(result.code, lang));
+        return;
+      }
+      setAiVerified(true);
+      setConversations((cs) =>
+        cs.map((c) =>
+          c.id === id
+            ? {
+                ...c,
+                messages: [
+                  ...messages,
+                  {
+                    role: "assistant",
+                    text: result.reply,
+                    ...(result.plan
+                      ? {
+                          plan: lang === "en" ? result.plan.steps : result.plan.stepsAr,
+                          personalizedPlan: result.plan,
+                          sourceKey: result.requestId ?? `${id}-${messages.length}`,
+                        }
+                      : {}),
+                  },
+                ],
+              }
+            : c,
+        ),
+      );
+      setDraft("");
+    } catch {
+      if (currentUser.current === owner)
+        setAiError(
+          t(
+            "The request could not complete. Your message is preserved; no automatic retry was sent.",
+            "تعذر إكمال الطلب. تم الاحتفاظ برسالتك ولم تتم إعادة المحاولة تلقائياً.",
+          ),
+        );
+    } finally {
+      setAiBusy(false);
+    }
   }
-  function savePlan(goal: string, steps: string[], key: string) {
-    setTasks((ts) => [
-      ...ts,
-      {
-        id: Date.now(),
-        title: goal,
-        titleAr: goal,
-        category: "Personal goal",
-        categoryAr: "هدف شخصي",
-        steps,
-        stepsAr: buildPlan(goal, "ar"),
-        done: 0,
-        due: "No deadline",
-        dueAr: "بدون موعد",
-      },
-    ]);
-    setSaved((s) => [...s, key]);
+  function savePlan(plan: PersonalizedPlan, sourceKey: string) {
+    saveMutation.mutate({ data: { plan, sourceKey } });
   }
   return (
     <>
@@ -91,14 +140,20 @@ function Assistant() {
       <div className="demo-notice">
         <Sparkles size={17} />
         {t(
-          "Demo assistant · Sample responses only. No live AI or autonomous actions are connected.",
-          "مساعد تجريبي · استجابات نموذجية فقط. لا يوجد ذكاء اصطناعي متصل أو تنفيذ تلقائي.",
+          aiVerified
+            ? "OpenAI response verified in this session · Plans require your review. No autonomous actions."
+            : "OpenAI connected · Sign in to generate real responses. No autonomous actions.",
+          aiVerified
+            ? "تم التحقق من استجابة OpenAI في هذه الجلسة · راجع الخطط. لا يوجد تنفيذ تلقائي."
+            : "OpenAI متصل · سجل الدخول لإنشاء استجابات حقيقية. لا يوجد تنفيذ تلقائي.",
         )}
       </div>
+      {authReady && !user && <SignIn />}
       <div className="chat-layout">
         <aside className="chat-history">
           <button
             className="primary-button"
+            disabled={aiBusy}
             onClick={() => {
               setActiveChat(null);
               setDraft("");
@@ -119,6 +174,7 @@ function Assistant() {
             conversations.map((c) => (
               <button
                 key={c.id}
+                disabled={aiBusy}
                 className={`history-item ${c.id === activeChat ? "selected" : ""}`}
                 onClick={() => setActiveChat(c.id)}
               >
@@ -132,7 +188,7 @@ function Assistant() {
           <div className="chat-panel-head">
             <Sparkles size={19} />
             <strong>AOUN AI</strong>
-            <span>{t("Demo assistant", "مساعد تجريبي")}</span>
+            <span>{t("OpenAI assistant", "مساعد OpenAI")}</span>
           </div>
           <div className="messages" aria-live="polite">
             {!chat ? (
@@ -169,10 +225,13 @@ function Assistant() {
                   <div className="message-body">
                     <strong>{m.role === "assistant" ? "AOUN AI" : t("You", "أنت")}</strong>
                     <p>{m.text}</p>
-                    {m.plan && (
+                    {m.personalizedPlan && m.sourceKey && (
                       <>
                         <ol className="action-plan">
-                          {m.plan.map((step, j) => (
+                          {(lang === "en"
+                            ? m.personalizedPlan.steps
+                            : m.personalizedPlan.stepsAr
+                          ).map((step, j) => (
                             <li key={step}>
                               <span>{j + 1}</span>
                               {step}
@@ -181,23 +240,25 @@ function Assistant() {
                         </ol>
                         <button
                           className="outline-button"
-                          disabled={saved.includes(`${chat.id}-${i}`)}
+                          disabled={saved.includes(m.sourceKey) || saveMutation.isPending || !user}
                           onClick={() =>
-                            savePlan(
-                              chat.messages[i - 1]?.text ?? chat.title,
-                              m.plan ?? [],
-                              `${chat.id}-${i}`,
-                            )
+                            m.personalizedPlan &&
+                            m.sourceKey &&
+                            savePlan(m.personalizedPlan, m.sourceKey)
                           }
                         >
-                          {saved.includes(`${chat.id}-${i}`) ? (
+                          {saveMutation.isPending ? (
+                            <LoaderCircle className="spin" size={16} />
+                          ) : saved.includes(m.sourceKey) ? (
                             <Check size={16} />
                           ) : (
                             <ListTodo size={16} />
-                          )}{" "}
-                          {saved.includes(`${chat.id}-${i}`)
+                          )}
+                          {saved.includes(m.sourceKey)
                             ? t("Added to My Tasks", "أضيفت إلى مهامي")
-                            : t("Add plan to My Tasks", "أضف الخطة إلى مهامي")}
+                            : saveMutation.isPending
+                              ? t("Saving…", "جارٍ الحفظ…")
+                              : t("Add plan to My Tasks", "أضف الخطة إلى مهامي")}
                         </button>
                       </>
                     )}
@@ -205,8 +266,27 @@ function Assistant() {
                 </div>
               ))
             )}
+            {aiBusy && (
+              <div role="status" className="loading-message">
+                <LoaderCircle size={18} className="spin" />
+                {t(
+                  "AOUN is thinking and personalizing your response…",
+                  "عون يفكر ويخصص الاستجابة لك…",
+                )}
+              </div>
+            )}
             <div ref={bottom} />
           </div>
+          {aiError && (
+            <p className="error-text chat-error" role="alert">
+              {aiError}
+            </p>
+          )}
+          {saveMutation.isError && (
+            <p className="error-text chat-error" role="alert">
+              {t("Could not save the plan. Please try again.", "تعذر حفظ الخطة. حاول مرة أخرى.")}
+            </p>
+          )}
           <form
             className="chat-composer"
             onSubmit={(e) => {
@@ -217,6 +297,8 @@ function Assistant() {
             <textarea
               aria-label={t("Message AOUN", "راسل عون")}
               placeholder={t("Tell AOUN what’s on your mind…", "أخبر عون بما يشغل بالك…")}
+              maxLength={16000}
+              disabled={aiBusy || !user}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -226,14 +308,17 @@ function Assistant() {
                 }
               }}
             />
-            <button aria-label={t("Send message", "إرسال الرسالة")} disabled={!draft.trim()}>
+            <button
+              aria-label={t("Send message", "إرسال الرسالة")}
+              disabled={!draft.trim() || aiBusy || !user}
+            >
               <ArrowUp size={20} />
             </button>
           </form>
           <div className="composer-note">
             {t(
-              "Sample plans for inspiration. Review important decisions yourself.",
-              "خطط نموذجية للإلهام. راجع القرارات المهمة بنفسك.",
+              "AI can make mistakes. Review important decisions. Conversations last for this session; saved tasks persist.",
+              "قد يخطئ الذكاء الاصطناعي. راجع القرارات المهمة. المحادثات لهذه الجلسة؛ المهام المحفوظة تبقى.",
             )}{" "}
             <Link to="/tasks">{t("My Tasks", "مهامي")}</Link>
           </div>
