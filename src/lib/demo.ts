@@ -11,10 +11,12 @@ export type Task = {
   due: string;
   dueAr: string;
   sourceKey?: string;
+  starter?: boolean;
 };
 export const initialTasks: Task[] = [
   {
     id: 1,
+    starter: true,
     title: "Plan a weekend getaway",
     titleAr: "خطط لعطلة نهاية الأسبوع",
     category: "Travel & lifestyle",
@@ -39,6 +41,7 @@ export const initialTasks: Task[] = [
   },
   {
     id: 2,
+    starter: true,
     title: "Build a healthier routine",
     titleAr: "ابدأ روتيناً أكثر صحة",
     category: "Personal growth",
@@ -61,6 +64,7 @@ export const initialTasks: Task[] = [
   },
   {
     id: 3,
+    starter: true,
     title: "Organize monthly finances",
     titleAr: "نظم ميزانيتك الشهرية",
     category: "Finance",
@@ -75,6 +79,29 @@ export const initialTasks: Task[] = [
     done: 0,
     due: "Dec 30",
     dueAr: "٣٠ ديسمبر",
+  },
+  {
+    id: 4,
+    starter: true,
+    title: "Daily Planner",
+    titleAr: "المخطط اليومي",
+    category: "Everyday essentials",
+    categoryAr: "احتياجات الحياة اليومية",
+    steps: [
+      "Review today’s priorities",
+      "Choose your three most important tasks",
+      "Set aside time for focused work",
+      "Review your day and prepare for tomorrow",
+    ],
+    stepsAr: [
+      "راجع أولويات اليوم",
+      "اختر أهم ثلاث مهام",
+      "خصص وقتاً للعمل بتركيز",
+      "راجع يومك واستعد للغد",
+    ],
+    done: 0,
+    due: "Today",
+    dueAr: "اليوم",
   },
 ];
 export function progress(task: Task) {

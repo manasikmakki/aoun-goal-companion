@@ -76,8 +76,8 @@ function Settings() {
         </h2>
         <p>
           {t(
-            "Real OpenAI responses and personalized bilingual plans are available after sign-in. Saved tasks are private and persist across refreshes. Conversations are session-only. External services and autonomous actions remain unavailable.",
-            "استجابات OpenAI الحقيقية والخطط ثنائية اللغة متاحة بعد تسجيل الدخول. المهام المحفوظة خاصة وتبقى بعد التحديث. المحادثات للجلسة فقط. الخدمات الخارجية والتنفيذ التلقائي غير متاحين.",
+            "Real OpenAI responses and personalized bilingual plans are available after sign-in. Starter task progress is tied to this browser and persists with internet access. Account tasks are private and persist across refreshes. Conversations are session-only. External services and autonomous actions remain unavailable.",
+            "استجابات OpenAI الحقيقية والخطط ثنائية اللغة متاحة بعد تسجيل الدخول. تقدم المهام الأساسية مرتبط بالمتصفح ويبقى مع توفر الإنترنت. مهام الحساب خاصة وتبقى بعد التحديث. المحادثات للجلسة فقط. الخدمات الخارجية والتنفيذ التلقائي غير متاحين.",
           )}
         </p>
         <ul className="feature-list">

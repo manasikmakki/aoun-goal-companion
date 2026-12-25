@@ -13,26 +13,35 @@ import { Link } from "@tanstack/react-router";
 import { useAoun } from "./aoun-context";
 import { progress, type Task } from "@/lib/demo";
 export function TaskCard({ task, detailed = false }: { task: Task; detailed?: boolean }) {
-  const { t, lang, user, updateMutation } = useAoun();
+  const { t, lang, user, updateMutation, browserMutation, progressQuery } = useAoun();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
-  const busy = updateMutation.isPending && updateMutation.variables?.data.id === task.id;
-  const error = updateMutation.isError && updateMutation.variables?.data.id === task.id;
+  const busy = task.starter
+    ? browserMutation.isPending
+    : updateMutation.isPending && updateMutation.variables?.data.id === task.id;
+  const error = task.starter
+    ? browserMutation.isError && browserMutation.variables?.data.taskId === task.id
+    : updateMutation.isError && updateMutation.variables?.data.id === task.id;
   const Icon = task.id === 1 ? Plane : task.id === 2 ? Heart : task.id === 3 ? Wallet : Flag;
   const percent = progress(task);
   return (
-    <article className="task-card">
+    <article className={`task-card ${percent === 100 ? "task-completed" : ""}`}>
       <div className="task-card-top">
         <span className={`task-icon tone-${task.id % 3}`}>
           <Icon size={19} />
         </span>
         <span className={`task-status ${percent === 100 ? "complete" : ""}`}>
-          {percent === 100
-            ? t("Completed", "مكتملة")
-            : percent === 0
-              ? t("Not started", "لم تبدأ")
-              : t("In progress", "قيد التنفيذ")}
+          {percent === 100 ? (
+            <>
+              <Check size={11} />
+              {t("Completed", "مكتملة")}
+            </>
+          ) : percent === 0 ? (
+            t("Not started", "لم تبدأ")
+          ) : (
+            t("In progress", "قيد التنفيذ")
+          )}
         </span>
       </div>
       <h3>{lang === "en" ? task.title : task.titleAr}</h3>
@@ -41,7 +50,14 @@ export function TaskCard({ task, detailed = false }: { task: Task; detailed?: bo
         <span>{t("Progress", "التقدم")}</span>
         <strong>{percent}%</strong>
       </div>
-      <div className="progress-track">
+      <div
+        className="progress-track"
+        role="progressbar"
+        aria-label={t("Task progress", "تقدم المهمة")}
+        aria-valuenow={percent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
         <span style={{ width: `${percent}%` }} />
       </div>
       {detailed && (
@@ -61,11 +77,22 @@ export function TaskCard({ task, detailed = false }: { task: Task; detailed?: bo
         </span>
         {detailed ? (
           <button
-            disabled={percent === 100 || busy || !user}
+            disabled={
+              percent === 100 ||
+              busy ||
+              (task.starter ? progressQuery.isPending || progressQuery.isError : !user)
+            }
+            aria-label={
+              percent === 100
+                ? t("Task completed", "المهمة مكتملة")
+                : t("Complete next step", "أكمل الخطوة التالية")
+            }
             onClick={() =>
-              updateMutation.mutate({
-                data: { action: "advance", id: task.id, expectedDone: task.done },
-              })
+              task.starter
+                ? browserMutation.mutate({ data: { taskId: task.id, expectedDone: task.done } })
+                : updateMutation.mutate({
+                    data: { action: "advance", id: task.id, expectedDone: task.done },
+                  })
             }
           >
             {busy ? (
@@ -85,7 +112,7 @@ export function TaskCard({ task, detailed = false }: { task: Task; detailed?: bo
           </Link>
         )}
       </div>
-      {detailed && user && (
+      {detailed && user && !task.starter && (
         <button
           className="edit-task-button"
           onClick={() => {

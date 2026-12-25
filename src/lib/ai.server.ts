@@ -28,8 +28,7 @@ export async function generateAounReply(data: {
         completed = event.response.status === "completed";
         requestId = event.response.id;
       }
-      if (event.type === "response.incomplete" || event.type === "response.failed")
-        completed = false;
+      if (event.type === "response.incomplete") completed = false;
     }
     if (refused) return { ok: false, code: "content_filter" };
     if (!completed) return { ok: false, code: "unknown" };

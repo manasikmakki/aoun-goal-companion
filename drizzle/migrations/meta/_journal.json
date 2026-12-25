@@ -8,6 +8,13 @@
       "when": 1798085226813,
       "tag": "0000_create_private_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798156890656,
+      "tag": "0001_browser_task_progress",
+      "breakpoints": true
     }
   ]
 }

@@ -30,5 +30,6 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application architecture
-- Use TanStack file routes for the five main sections and a shared React context for session-only frontend demo state; this keeps navigation consistent without implying persisted accounts.
-- Isolate deterministic demo planning in a client-safe module so a real provider can replace it later without changing the chat UI.
+- Keep TanStack file routes and shared React context; use Query for Cloud-backed task mutations and session-only conversations to separate persisted and transient state.
+- Keep OpenAI calls inside authenticated server functions through the AI Gateway SDK; the browser must never receive credentials.
+- Scope starter-task progress to a cryptographically random HttpOnly partitioned cookie; store only its hash in Cloud and never accept browser ownership in request data.

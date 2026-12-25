@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus, ListTodo } from "lucide-react";
 import { useAoun } from "@/components/aoun-context";
-import { SignIn } from "@/components/sign-in";
 import { TaskCard } from "@/components/task-card";
 export const Route = createFileRoute("/tasks")({
   head: () => ({
@@ -20,7 +19,7 @@ export const Route = createFileRoute("/tasks")({
   component: Tasks,
 });
 function Tasks() {
-  const { t, tasks, compact, user, authReady, taskQuery } = useAoun();
+  const { t, tasks, compact, user, taskQuery, progressQuery } = useAoun();
   return (
     <>
       <div className="page-heading">
@@ -40,14 +39,27 @@ function Tasks() {
         <ListTodo size={17} />
         {t(
           user
-            ? "Your tasks are saved privately in Lovable Cloud. Complete steps or edit a title and deadline."
-            : "Sample tasks below. Sign in to save and update your own plans.",
+            ? "Starter progress stays with this browser. Your account plans are saved privately in Lovable Cloud."
+            : "Complete each step without signing in. Progress is saved privately for this browser and survives refresh. Internet is required.",
           user
-            ? "مهامك محفوظة بشكل خاص في Lovable Cloud. أكمل الخطوات أو عدل العنوان والموعد."
-            : "مهام نموذجية أدناه. سجل الدخول لحفظ خططك وتحديثها.",
+            ? "تقدم المهام الأساسية مرتبط بهذا المتصفح. خطط حسابك محفوظة بشكل خاص في Lovable Cloud."
+            : "أكمل الخطوات دون تسجيل الدخول. التقدم محفوظ لهذا المتصفح ويبقى بعد التحديث. يلزم الإنترنت.",
         )}
       </div>
-      {authReady && !user && <SignIn />}
+      {progressQuery.isPending && (
+        <p role="status">{t("Loading saved progress…", "جارٍ تحميل التقدم المحفوظ…")}</p>
+      )}
+      {progressQuery.isError && (
+        <div role="alert" className="error-text">
+          {t(
+            "Could not load progress. Your saved progress has not been changed.",
+            "تعذر تحميل التقدم. لم يتغير تقدمك المحفوظ.",
+          )}{" "}
+          <button className="outline-button" onClick={() => void progressQuery.refetch()}>
+            {t("Try again", "حاول مرة أخرى")}
+          </button>
+        </div>
+      )}
       {user && taskQuery.isPending && (
         <p role="status">{t("Loading your saved tasks…", "جارٍ تحميل مهامك المحفوظة…")}</p>
       )}
@@ -75,7 +87,7 @@ function Tasks() {
       )}
       <div className={`task-grid detailed-grid ${compact ? "compact-grid" : ""}`}>
         {tasks.map((task) => (
-          <TaskCard key={task.id} task={task} detailed />
+          <TaskCard key={`${task.starter ? "starter" : "saved"}-${task.id}`} task={task} detailed />
         ))}
       </div>
       {taskQuery.hasNextPage && (

@@ -226,14 +226,14 @@ function Home() {
         {!user && (
           <p className="composer-note">
             {t(
-              "Sample plans · Sign in to see your own saved tasks.",
-              "خطط نموذجية · سجل الدخول لرؤية مهامك المحفوظة.",
+              "Starter plans · Open My Tasks to complete steps and save progress.",
+              "خطط أساسية · افتح مهامي لإكمال الخطوات وحفظ التقدم.",
             )}
           </p>
         )}
         <div className="task-grid">
-          {tasks.slice(0, 3).map((task) => (
-            <TaskCard key={task.id} task={task} />
+          {tasks.map((task) => (
+            <TaskCard key={`${task.starter ? "starter" : "saved"}-${task.id}`} task={task} />
           ))}
         </div>
       </section>

@@ -1,5 +1,8 @@
-# AOUN AI upgrade
-- [ ] Enable secure OpenAI responses and personalized bilingual plans.
-- [ ] Add private saved tasks, updates and completion with secure sign-in.
-- [ ] Add loading, recovery and accurate functional feature indicators.
-- [ ] Test live AI, persistence, ownership and mobile flows.
+# AOUN AI first development phase
+- [ ] Enable every next-step button, automatic percentages and completion styling.
+- [ ] Preserve all original cards and add the requested Daily Planner in the same style.
+- [ ] Keep progress after refresh with private browser-linked storage.
+- [ ] Test all task interactions, Arabic and mobile; do not publish.
+
+# Previous AI upgrade
+- [ ] Finish live OpenAI and private task verification without adding further features.

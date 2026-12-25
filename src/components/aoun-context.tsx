@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useRouter } from "@tanstack/react-router";
+import { useRouter, useHydrated } from "@tanstack/react-router";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { listTasks, saveTask, updateTask } from "@/lib/tasks.functions";
-import { initialTasks, type Lang, type Conversation } from "@/lib/demo";
+import { readBrowserProgress, advanceBrowserProgress } from "@/lib/browser-progress.functions";
+import { initialTasks, type Lang, type Conversation, type Task } from "@/lib/demo";
 const Context = createContext<ReturnType<typeof useAppState> | null>(null);
 function useAppState() {
   const [lang, setLang] = useState<Lang>("en");
@@ -22,6 +23,7 @@ function useAppState() {
   const t = (en: string, ar: string) => (lang === "en" ? en : ar);
   const qc = useQueryClient();
   const router = useRouter();
+  const hydrated = useHydrated();
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
@@ -31,7 +33,7 @@ function useAppState() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       const next = session?.user ?? null;
-      if (next?.id !== currentUser.current) {
+      if ((next?.id ?? null) !== currentUser.current) {
         currentUser.current = next?.id ?? null;
         void qc.cancelQueries();
         qc.clear();
@@ -60,13 +62,40 @@ function useAppState() {
     enabled: authReady && !!user,
     retry: false,
   });
-  const tasks = user ? (taskQuery.data?.pages.flat() ?? []) : initialTasks;
+  const readProgress = useServerFn(readBrowserProgress);
+  const advanceProgress = useServerFn(advanceBrowserProgress);
+  const progressQuery = useQuery({
+    networkMode: "always",
+    queryKey: ["browser-progress"],
+    queryFn: () => readProgress(),
+    enabled: hydrated,
+    retry: false,
+    staleTime: 60000,
+  });
+  const starterTasks = initialTasks.map((task) => ({
+    ...task,
+    done: progressQuery.data?.find((p) => p.task_id === task.id)?.done ?? task.done,
+  }));
+  const tasks: Task[] = [...starterTasks, ...(user ? (taskQuery.data?.pages.flat() ?? []) : [])];
+  const browserMutation = useMutation({
+    mutationFn: advanceProgress,
+    networkMode: "always",
+    onSuccess: (result) => {
+      qc.setQueryData<{ task_id: number; done: number }[]>(["browser-progress"], (previous) => [
+        ...(previous ?? []).filter((p) => p.task_id !== result.taskId),
+        { task_id: result.taskId, done: result.done },
+      ]);
+    },
+    onError: () => qc.invalidateQueries({ queryKey: ["browser-progress"] }),
+  });
   const saveMutation = useMutation({
     mutationFn: saveFn,
+    networkMode: "always",
     onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
   });
   const updateMutation = useMutation({
     mutationFn: updateFn,
+    networkMode: "always",
     onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
     onError: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
   });
@@ -84,6 +113,8 @@ function useAppState() {
     signOut,
     tasks,
     taskQuery,
+    progressQuery,
+    browserMutation,
     saveMutation,
     updateMutation,
     conversations,

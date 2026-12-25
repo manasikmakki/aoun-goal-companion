@@ -14,6 +14,28 @@ export type Database = {
   }
   public: {
     Tables: {
+      browser_task_progress: {
+        Row: {
+          browser_key: string
+          done: number
+          task_id: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          browser_key: string
+          done?: number
+          task_id: number
+          updated_at?: string
+        }
+        Update: {
+          browser_key?: string
+          done?: number
+          task_id?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       tasks: {
         Row: {
           category: string
@@ -68,7 +90,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      advance_browser_task: {
+        Args: {
+          p_browser_key: string
+          p_expected_done: number
+          p_task_id: number
+        }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never
