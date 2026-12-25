@@ -76,15 +76,15 @@ function Settings() {
         </h2>
         <p>
           {t(
-            "Real OpenAI responses and personalized bilingual plans are available after sign-in. Starter task progress is tied to this browser and persists with internet access. Account tasks are private and persist across refreshes. Conversations are session-only. External services and autonomous actions remain unavailable.",
-            "استجابات OpenAI الحقيقية والخطط ثنائية اللغة متاحة بعد تسجيل الدخول. تقدم المهام الأساسية مرتبط بالمتصفح ويبقى مع توفر الإنترنت. مهام الحساب خاصة وتبقى بعد التحديث. المحادثات للجلسة فقط. الخدمات الخارجية والتنفيذ التلقائي غير متاحين.",
+            "The OpenAI and account-task upgrade is awaiting a successful signed-in test. Starter task progress is tied to this browser and persists with internet access. Account tasks are private and persist across refreshes. Conversations are session-only. External services and autonomous actions remain unavailable.",
+            "ترقية OpenAI ومهام الحساب بانتظار اختبار ناجح بعد الدخول. تقدم المهام الأساسية مرتبط بالمتصفح ويبقى مع توفر الإنترنت. مهام الحساب خاصة وتبقى بعد التحديث. المحادثات للجلسة فقط. الخدمات الخارجية والتنفيذ التلقائي غير متاحين.",
           )}
         </p>
         <ul className="feature-list">
           <li>
             {t(
-              "Saved tasks · Save, edit and complete your private plans.",
-              "المهام المحفوظة · احفظ خططك الخاصة وعدلها وأكملها.",
+              "Starter tasks · Completion and refresh persistence verified. Account plans · Awaiting signed-in verification.",
+              "المهام الأساسية · تم التحقق من الإكمال والحفظ بعد التحديث. خطط الحساب · بانتظار التحقق بعد الدخول.",
             )}
           </li>
           <li>
@@ -94,8 +94,8 @@ function Settings() {
                   "OpenAI · تم التحقق من استجابة حقيقية في هذه الجلسة.",
                 )
               : t(
-                  "OpenAI · Connected; send a message to verify a response in this session.",
-                  "OpenAI · متصل؛ أرسل رسالة للتحقق من استجابة في هذه الجلسة.",
+                  "OpenAI · Setup written, not yet verified with a real response.",
+                  "OpenAI · تم إعداد الاتصال، ولم يتم التحقق من استجابة حقيقية بعد.",
                 )}
           </li>
           <li>
