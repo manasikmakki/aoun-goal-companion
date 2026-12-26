@@ -6,6 +6,7 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { listTasks, saveTask, updateTask } from "@/lib/tasks.functions";
 import { readBrowserProgress, advanceBrowserProgress } from "@/lib/browser-progress.functions";
+import { readAccountProgress, advanceAccountProgress } from "@/lib/account-progress.functions";
 import { initialTasks, type Lang, type Conversation, type Task } from "@/lib/demo";
 const Context = createContext<ReturnType<typeof useAppState> | null>(null);
 function useAppState() {
@@ -36,7 +37,10 @@ function useAppState() {
       if ((next?.id ?? null) !== currentUser.current) {
         currentUser.current = next?.id ?? null;
         void qc.cancelQueries();
-        qc.clear();
+        qc.removeQueries({ predicate: (query) => query.queryKey[0] !== "browser-progress" });
+        saveMutation.reset();
+        updateMutation.reset();
+        accountMutation.reset();
         setConversations([]);
         setActiveChat(null);
         setDraft("");
@@ -54,6 +58,7 @@ function useAppState() {
   const saveFn = useServerFn(saveTask);
   const updateFn = useServerFn(updateTask);
   const taskQuery = useInfiniteQuery({
+    networkMode: "always",
     queryKey: ["tasks", user?.id],
     queryFn: ({ pageParam }) => fetchTasks({ data: { offset: pageParam } }),
     initialPageParam: 0,
@@ -68,15 +73,46 @@ function useAppState() {
     networkMode: "always",
     queryKey: ["browser-progress"],
     queryFn: () => readProgress(),
-    enabled: hydrated,
+    enabled: hydrated && authReady && !user,
     retry: false,
     staleTime: 60000,
   });
+  const readAccount = useServerFn(readAccountProgress);
+  const advanceAccount = useServerFn(advanceAccountProgress);
+  const accountQuery = useQuery({
+    queryKey: ["account-progress", user?.id],
+    queryFn: () => readAccount(),
+    enabled: hydrated && authReady && !!user,
+    networkMode: "always",
+    retry: false,
+    staleTime: 0,
+  });
+  const activeProgressQuery = user ? accountQuery : progressQuery;
   const starterTasks = initialTasks.map((task) => ({
     ...task,
-    done: progressQuery.data?.find((p) => p.task_id === task.id)?.done ?? task.done,
+    done: activeProgressQuery.data?.find((p) => p.task_id === task.id)?.done ?? task.done,
+    progressKnown: authReady && activeProgressQuery.data !== undefined,
   }));
   const tasks: Task[] = [...starterTasks, ...(user ? (taskQuery.data?.pages.flat() ?? []) : [])];
+  const accountMutation = useMutation({
+    mutationFn: advanceAccount,
+    networkMode: "always",
+    onSuccess: (result) => {
+      if (currentUser.current !== result.ownerId) return;
+      qc.setQueryData<{ task_id: number; done: number }[]>(
+        ["account-progress", result.ownerId],
+        (previous) => [
+          ...(previous ?? []).filter((p) => p.task_id !== result.taskId),
+          { task_id: result.taskId, done: result.done },
+        ],
+      );
+      void qc.invalidateQueries({ queryKey: ["account-progress", result.ownerId] });
+    },
+    onError: () => {
+      if (currentUser.current)
+        void qc.invalidateQueries({ queryKey: ["account-progress", currentUser.current] });
+    },
+  });
   const browserMutation = useMutation({
     mutationFn: advanceProgress,
     networkMode: "always",
@@ -91,18 +127,27 @@ function useAppState() {
   const saveMutation = useMutation({
     mutationFn: saveFn,
     networkMode: "always",
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
+    onSuccess: (result) => {
+      if (currentUser.current === result.ownerId)
+        return qc.invalidateQueries({ queryKey: ["tasks", result.ownerId] });
+      return undefined;
+    },
   });
   const updateMutation = useMutation({
     mutationFn: updateFn,
     networkMode: "always",
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
+    onSuccess: (result) => {
+      if (currentUser.current === result.ownerId)
+        return qc.invalidateQueries({ queryKey: ["tasks", result.ownerId] });
+      return undefined;
+    },
     onError: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
   });
   async function signOut() {
     await qc.cancelQueries();
-    qc.clear();
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw new Error("Could not sign out. Please try again.");
+    qc.removeQueries({ predicate: (query) => query.queryKey[0] !== "browser-progress" });
   }
   return {
     lang,
@@ -113,8 +158,8 @@ function useAppState() {
     signOut,
     tasks,
     taskQuery,
-    progressQuery,
-    browserMutation,
+    progressQuery: activeProgressQuery,
+    browserMutation: user ? accountMutation : browserMutation,
     saveMutation,
     updateMutation,
     conversations,

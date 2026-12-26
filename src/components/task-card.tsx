@@ -25,14 +25,17 @@ export function TaskCard({ task, detailed = false }: { task: Task; detailed?: bo
     : updateMutation.isError && updateMutation.variables?.data.id === task.id;
   const Icon = task.id === 1 ? Plane : task.id === 2 ? Heart : task.id === 3 ? Wallet : Flag;
   const percent = progress(task);
+  const progressKnown = task.progressKnown !== false;
   return (
-    <article className={`task-card ${percent === 100 ? "task-completed" : ""}`}>
+    <article className={`task-card ${progressKnown && percent === 100 ? "task-completed" : ""}`}>
       <div className="task-card-top">
         <span className={`task-icon tone-${task.id % 3}`}>
           <Icon size={19} />
         </span>
-        <span className={`task-status ${percent === 100 ? "complete" : ""}`}>
-          {percent === 100 ? (
+        <span className={`task-status ${progressKnown && percent === 100 ? "complete" : ""}`}>
+          {!progressKnown ? (
+            t("Awaiting sync", "بانتظار المزامنة")
+          ) : percent === 100 ? (
             <>
               <Check size={11} />
               {t("Completed", "مكتملة")}
@@ -48,23 +51,23 @@ export function TaskCard({ task, detailed = false }: { task: Task; detailed?: bo
       <p>{lang === "en" ? task.category : task.categoryAr}</p>
       <div className="progress-label">
         <span>{t("Progress", "التقدم")}</span>
-        <strong>{percent}%</strong>
+        <strong>{progressKnown ? `${percent}%` : "—"}</strong>
       </div>
       <div
         className="progress-track"
         role="progressbar"
         aria-label={t("Task progress", "تقدم المهمة")}
-        aria-valuenow={percent}
+        aria-valuenow={progressKnown ? percent : undefined}
         aria-valuemin={0}
         aria-valuemax={100}
       >
-        <span style={{ width: `${percent}%` }} />
+        <span style={{ width: `${progressKnown ? percent : 0}%` }} />
       </div>
       {detailed && (
         <ol className="task-steps">
           {(lang === "en" ? task.steps : task.stepsAr).map((s, i) => (
-            <li key={s} className={i < task.done ? "done" : ""}>
-              <span>{i < task.done ? <Check size={12} /> : i + 1}</span>
+            <li key={s} className={progressKnown && i < task.done ? "done" : ""}>
+              <span>{progressKnown && i < task.done ? <Check size={12} /> : i + 1}</span>
               {s}
             </li>
           ))}
@@ -78,12 +81,13 @@ export function TaskCard({ task, detailed = false }: { task: Task; detailed?: bo
         {detailed ? (
           <button
             disabled={
+              !progressKnown ||
               percent === 100 ||
               busy ||
               (task.starter ? progressQuery.isPending || progressQuery.isError : !user)
             }
             aria-label={
-              percent === 100
+              progressKnown && percent === 100
                 ? t("Task completed", "المهمة مكتملة")
                 : t("Complete next step", "أكمل الخطوة التالية")
             }
@@ -155,7 +159,10 @@ export function TaskCard({ task, detailed = false }: { task: Task; detailed?: bo
       )}
       {error && (
         <p className="error-text" role="alert">
-          {t("Could not update this task. Please try again.", "تعذر تحديث المهمة. حاول مرة أخرى.")}
+          {t(
+            "Could not confirm this update. Your last saved progress is kept; reconnect and try again.",
+            "تعذر تأكيد التحديث. تقدمك المحفوظ محفوظ؛ أعد الاتصال وحاول مرة أخرى.",
+          )}
         </p>
       )}
     </article>

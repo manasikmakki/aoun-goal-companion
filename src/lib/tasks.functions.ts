@@ -9,6 +9,7 @@ export const listTasks = createServerFn({ method: "GET" })
     const { data: rows, error } = await context.supabase
       .from("tasks")
       .select("*")
+      .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .range(data.offset, data.offset + 49);
@@ -32,21 +33,19 @@ export const saveTask = createServerFn({ method: "POST" })
   .inputValidator(z.object({ plan: planSchema, sourceKey: z.string().min(1).max(150) }))
   .handler(async ({ data, context }) => {
     const p = data.plan;
-    const { error } = await context.supabase
-      .from("tasks")
-      .upsert(
-        {
-          user_id: context.userId,
-          title: p.title,
-          title_ar: p.titleAr,
-          steps: p.steps,
-          steps_ar: p.stepsAr,
-          source_key: data.sourceKey,
-        },
-        { onConflict: "user_id,source_key", ignoreDuplicates: true },
-      );
+    const { error } = await context.supabase.from("tasks").upsert(
+      {
+        user_id: context.userId,
+        title: p.title,
+        title_ar: p.titleAr,
+        steps: p.steps,
+        steps_ar: p.stepsAr,
+        source_key: data.sourceKey,
+      },
+      { onConflict: "user_id,source_key", ignoreDuplicates: true },
+    );
     if (error) throw new Error("Could not save the plan. Please try again.");
-    return { saved: true };
+    return { saved: true, ownerId: context.userId };
   });
 export const taskUpdateSchema = z.discriminatedUnion("action", [
   z.object({
@@ -74,7 +73,7 @@ export const updateTask = createServerFn({ method: "POST" })
         .eq("user_id", context.userId)
         .single();
       if (error || !task) throw new Error("Task is unavailable.");
-      if (task.done >= task.steps.length) return { updated: true };
+      if (task.done >= task.steps.length) return { updated: true, ownerId: context.userId };
       if (task.done !== data.expectedDone)
         throw new Error("This task changed. Refresh and try again.");
       const { data: row, error: writeError } = await context.supabase
@@ -100,5 +99,5 @@ export const updateTask = createServerFn({ method: "POST" })
         .single();
       if (error || !row) throw new Error("Could not update this task.");
     }
-    return { updated: true };
+    return { updated: true, ownerId: context.userId };
   });

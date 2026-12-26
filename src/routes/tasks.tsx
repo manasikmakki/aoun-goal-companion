@@ -39,10 +39,10 @@ function Tasks() {
         <ListTodo size={17} />
         {t(
           user
-            ? "Starter progress stays with this browser. Your account plans are saved privately in Lovable Cloud."
+            ? "Signed-in progress and plans are private to your account and restored on any device. Guest progress stays separate in this browser."
             : "Complete each step without signing in. Progress is saved privately for this browser and survives refresh. Internet is required.",
           user
-            ? "تقدم المهام الأساسية مرتبط بهذا المتصفح. خطط حسابك محفوظة بشكل خاص في Lovable Cloud."
+            ? "التقدم والخطط خاصة بحسابك وتُستعاد على أي جهاز بعد الدخول. تقدم الزائر منفصل في هذا المتصفح."
             : "أكمل الخطوات دون تسجيل الدخول. التقدم محفوظ لهذا المتصفح ويبقى بعد التحديث. يلزم الإنترنت.",
         )}
       </div>
@@ -52,8 +52,8 @@ function Tasks() {
       {progressQuery.isError && (
         <div role="alert" className="error-text">
           {t(
-            "Could not load progress. Your saved progress has not been changed.",
-            "تعذر تحميل التقدم. لم يتغير تقدمك المحفوظ.",
+            "Connection failed. Last confirmed progress is kept. If no progress has loaded, percentages wait for sync.",
+            "تعذر الاتصال. التقدم المؤكد محفوظ. إذا لم يُحمّل التقدم، تنتظر النسب المزامنة.",
           )}{" "}
           <button className="outline-button" onClick={() => void progressQuery.refetch()}>
             {t("Try again", "حاول مرة أخرى")}

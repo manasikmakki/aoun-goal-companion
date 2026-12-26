@@ -14,6 +14,28 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_task_progress: {
+        Row: {
+          done: number
+          task_id: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          done?: number
+          task_id: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          done?: number
+          task_id?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       browser_task_progress: {
         Row: {
           browser_key: string
@@ -90,6 +112,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      advance_account_task: {
+        Args: { p_expected_done: number; p_task_id: number }
+        Returns: number
+      }
       advance_browser_task: {
         Args: {
           p_browser_key: string

@@ -76,8 +76,8 @@ function Settings() {
         </h2>
         <p>
           {t(
-            "The OpenAI and account-task upgrade is awaiting a successful signed-in test. Starter task progress is tied to this browser and persists with internet access. Account tasks are private and persist across refreshes. Conversations are session-only. External services and autonomous actions remain unavailable.",
-            "ترقية OpenAI ومهام الحساب بانتظار اختبار ناجح بعد الدخول. تقدم المهام الأساسية مرتبط بالمتصفح ويبقى مع توفر الإنترنت. مهام الحساب خاصة وتبقى بعد التحديث. المحادثات للجلسة فقط. الخدمات الخارجية والتنفيذ التلقائي غير متاحين.",
+            "The OpenAI and account-task upgrade is awaiting a successful signed-in test. Guest progress is tied to this browser; signed-in starter progress is private to your account and restores across devices with internet access. Account tasks are private and persist across refreshes. Conversations are session-only. External services and autonomous actions remain unavailable.",
+            "ترقية OpenAI ومهام الحساب بانتظار اختبار ناجح بعد الدخول. تقدم الزائر مرتبط بالمتصفح؛ تقدم المهام بعد الدخول خاص بحسابك ويُستعاد عبر الأجهزة مع الإنترنت. مهام الحساب خاصة وتبقى بعد التحديث. المحادثات للجلسة فقط. الخدمات الخارجية والتنفيذ التلقائي غير متاحين.",
           )}
         </p>
         <ul className="feature-list">

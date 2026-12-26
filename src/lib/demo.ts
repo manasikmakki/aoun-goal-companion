@@ -12,6 +12,7 @@ export type Task = {
   dueAr: string;
   sourceKey?: string;
   starter?: boolean;
+  progressKnown?: boolean;
 };
 export const initialTasks: Task[] = [
   {

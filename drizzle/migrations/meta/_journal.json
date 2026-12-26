@@ -15,6 +15,13 @@
       "when": 1798156890656,
       "tag": "0001_browser_task_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798246519104,
+      "tag": "0002_account_starter_progress",
+      "breakpoints": true
     }
   ]
 }

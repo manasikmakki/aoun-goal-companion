@@ -1,8 +1,9 @@
-# AOUN AI first development phase
-- [x] Enable every next-step button, automatic percentages and completion styling.
-- [x] Preserve all original cards and add the requested Daily Planner in the same style.
-- [x] Keep progress after refresh with private browser-linked storage.
-- [x] Test all task interactions, Arabic and mobile; do not publish.
+# Phase 2
+- [ ] Add account-owned starter progress that restores across authenticated devices.
+- [ ] Preserve guest progress and all four cards without requiring sign-in.
+- [ ] Preserve confirmed progress on connection failures and prevent cross-account cache leaks.
+- [ ] Verify ownership rules and safe isolated tests without creating or modifying live accounts.
+- [ ] Check mobile and existing interactions; do not publish.
 
-# Previous AI upgrade
-- [ ] Live OpenAI and private account-task verification — waits for an app account; temporary test-account creation was declined. No integration-complete claim.
+# Awaiting verification
+- [ ] Earlier OpenAI integration needs a successful signed-in real-response test; no test users or real-account changes are authorized.
