@@ -48,5 +48,28 @@ Prefer working locally? You need Node.js and npm — [install with nvm](https://
 git clone <this-repository-url>
 cd <repository-name>
 npm i
-npm run dev
+npm run dev. 
+
 ```
+Phase 3: Real AI Assistant Integration
+
+Developing AOUN AI into a fully functional intelligent assistant.
+
+Key Features
+
+- Secure server-side OpenAI API integration.
+- Real Arabic and English AI conversations.
+- Automatic language detection.
+- Personalized goal planning.
+- Smart task suggestions.
+- Intelligent task management.
+- Preserve all existing features and four task sections.
+- Maintain the emerald green and gold design.
+- Secure API keys and prevent frontend exposure.
+- No mock or predefined AI responses.
+
+Expected Outcome
+
+A functional bilingual AI assistant that understands user goals, generates personalized plans, and provides intelligent task recommendations.
+
+Project: AOUN AI – Your Intelligent Partner in Everyday Life.
