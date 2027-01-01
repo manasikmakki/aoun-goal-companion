@@ -76,8 +76,8 @@ function Settings() {
         </h2>
         <p>
           {t(
-            "The OpenAI and account-task upgrade is awaiting a successful signed-in test. Guest progress is tied to this browser; signed-in starter progress is private to your account and restores across devices with internet access. Account tasks are private and persist across refreshes. Conversations are session-only. External services and autonomous actions remain unavailable.",
-            "ترقية OpenAI ومهام الحساب بانتظار اختبار ناجح بعد الدخول. تقدم الزائر مرتبط بالمتصفح؛ تقدم المهام بعد الدخول خاص بحسابك ويُستعاد عبر الأجهزة مع الإنترنت. مهام الحساب خاصة وتبقى بعد التحديث. المحادثات للجلسة فقط. الخدمات الخارجية والتنفيذ التلقائي غير متاحين.",
+            "Real OpenAI responses and bilingual personalized plans were tested on the server. Private account saving, restoration and ownership rules passed isolated tests; the full signed-in flow still needs verification. Guest progress is tied to this browser. Account progress restores across devices with internet access. Conversations are session-only. External services and autonomous actions remain unavailable.",
+            "تم اختبار استجابات OpenAI الحقيقية والخطط المخصصة باللغتين على الخادم. اجتاز الحفظ الخاص والاستعادة وقواعد الملكية اختبارات معزولة؛ لا تزال تجربة الدخول الكاملة بحاجة إلى التحقق. تقدم الزائر مرتبط بهذا المتصفح. يُستعاد تقدم الحساب عبر الأجهزة مع الإنترنت. المحادثات للجلسة فقط. الخدمات الخارجية والتنفيذ التلقائي غير متاحين.",
           )}
         </p>
         <ul className="feature-list">
@@ -94,8 +94,8 @@ function Settings() {
                   "OpenAI · تم التحقق من استجابة حقيقية في هذه الجلسة.",
                 )
               : t(
-                  "OpenAI · Setup written, not yet verified with a real response.",
-                  "OpenAI · تم إعداد الاتصال، ولم يتم التحقق من استجابة حقيقية بعد.",
+                  "OpenAI · Real English and Arabic responses tested on the server. Sign in to chat.",
+                  "OpenAI · تم اختبار استجابات حقيقية بالعربية والإنجليزية على الخادم. سجل الدخول للمحادثة.",
                 )}
           </li>
           <li>

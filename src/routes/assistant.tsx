@@ -142,10 +142,10 @@ function Assistant() {
         {t(
           aiVerified
             ? "OpenAI response verified in this session · Plans require your review. No autonomous actions."
-            : "OpenAI setup awaits a successful signed-in test. No autonomous actions.",
+            : "Real English and Arabic OpenAI responses tested on the server. Sign in to chat. No autonomous actions.",
           aiVerified
             ? "تم التحقق من استجابة OpenAI في هذه الجلسة · راجع الخطط. لا يوجد تنفيذ تلقائي."
-            : "إعداد OpenAI بانتظار اختبار ناجح بعد الدخول. لا يوجد تنفيذ تلقائي.",
+            : "تم اختبار استجابات OpenAI الحقيقية بالعربية والإنجليزية على الخادم. سجل الدخول للمحادثة. لا يوجد تنفيذ تلقائي.",
         )}
       </div>
       {authReady && !user && <SignIn />}

@@ -1,9 +1,11 @@
-# Phase 2
-- [ ] Add account-owned starter progress that restores across authenticated devices.
-- [ ] Preserve guest progress and all four cards without requiring sign-in.
-- [ ] Preserve confirmed progress on connection failures and prevent cross-account cache leaks.
-- [ ] Verify ownership rules and safe isolated tests without creating or modifying live accounts.
-- [ ] Check mobile and existing interactions; do not publish.
+# AOUN AI activation
+- [x] Verify real server-side OpenAI responses and personalized plans in English and Arabic with invented goals.
+- [x] Preserve existing secure AI calls, design, branding, and all four task sections.
+- [x] Verify account-owned progress restoration and connection recovery with isolated tests.
+- [x] Verify ownership separation without creating or modifying live accounts.
+- [x] Exercise guest task advancement, refresh restoration, mobile completion, Arabic RTL, and chat sign-in gate in the browser.
+- [x] Update feature notices to distinguish tested server AI from the unverified full signed-in flow.
+- [x] Run all 29 tests successfully; do not publish.
 
 # Awaiting verification
-- [ ] Earlier OpenAI integration needs a successful signed-in real-response test; no test users or real-account changes are authorized.
+- [ ] Full signed-in chat → save plan → edit/complete → restore on another device needs an authorized account session. No live test users or real-account changes are authorized; server AI, account behavior and privacy were tested separately.

@@ -127,8 +127,8 @@ export function AounShell({ children }: { children: ReactNode }) {
                   "OpenAI تم التحقق · لا يوجد تنفيذ تلقائي",
                 )
               : t(
-                  "Task progress active · AI awaiting verification",
-                  "تقدم المهام يعمل · الذكاء الاصطناعي بانتظار التحقق",
+                  "Real AI tested · Sign in to chat",
+                  "تم اختبار الذكاء الاصطناعي الحقيقي · سجل الدخول للمحادثة",
                 )}
           </span>
         </footer>
