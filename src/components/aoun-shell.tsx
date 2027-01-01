@@ -123,13 +123,10 @@ export function AounShell({ children }: { children: ReactNode }) {
             <span className="status-dot" />
             {aiVerified
               ? t(
-                  "OpenAI verified · No autonomous actions",
-                  "OpenAI تم التحقق · لا يوجد تنفيذ تلقائي",
+                  "Gemini verified · No autonomous actions",
+                  "Gemini تم التحقق · لا يوجد تنفيذ تلقائي",
                 )
-              : t(
-                  "Real AI tested · Sign in to chat",
-                  "تم اختبار الذكاء الاصطناعي الحقيقي · سجل الدخول للمحادثة",
-                )}
+              : t("Gemini · Sign in to try", "Gemini · سجل الدخول للتجربة")}
           </span>
         </footer>
       </div>

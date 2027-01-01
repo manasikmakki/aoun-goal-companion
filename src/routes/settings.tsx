@@ -76,8 +76,8 @@ function Settings() {
         </h2>
         <p>
           {t(
-            "Real OpenAI responses and bilingual personalized plans were tested on the server. Private account saving, restoration and ownership rules passed isolated tests; the full signed-in flow still needs verification. Guest progress is tied to this browser. Account progress restores across devices with internet access. Conversations are session-only. External services and autonomous actions remain unavailable.",
-            "تم اختبار استجابات OpenAI الحقيقية والخطط المخصصة باللغتين على الخادم. اجتاز الحفظ الخاص والاستعادة وقواعد الملكية اختبارات معزولة؛ لا تزال تجربة الدخول الكاملة بحاجة إلى التحقق. تقدم الزائر مرتبط بهذا المتصفح. يُستعاد تقدم الحساب عبر الأجهزة مع الإنترنت. المحادثات للجلسة فقط. الخدمات الخارجية والتنفيذ التلقائي غير متاحين.",
+            "AOUN uses Gemini through a server-side free-tier API key. Configure the credential in deployment secrets before real responses can be verified. Private account saving, restoration and ownership rules passed isolated tests; the full signed-in flow still needs verification. Guest progress is tied to this browser. Account progress restores across devices with internet access. Conversations are session-only. External actions are unavailable.",
+            "يستخدم عون Gemini عبر مفتاح API مجاني على الخادم. أعدّ بيانات الاعتماد في أسرار النشر قبل التحقق من الاستجابات الحقيقية. اجتاز الحفظ الخاص والاستعادة وقواعد الملكية اختبارات معزولة؛ لا تزال تجربة الدخول الكاملة بحاجة إلى التحقق. تقدم الزائر مرتبط بهذا المتصفح. يُستعاد تقدم الحساب عبر الأجهزة مع الإنترنت. المحادثات للجلسة فقط. الإجراءات الخارجية غير متاحة.",
           )}
         </p>
         <ul className="feature-list">
@@ -90,12 +90,12 @@ function Settings() {
           <li>
             {aiVerified
               ? t(
-                  "OpenAI · A real response was verified in this session.",
-                  "OpenAI · تم التحقق من استجابة حقيقية في هذه الجلسة.",
+                  "Gemini · A real response was verified in this session.",
+                  "Gemini · تم التحقق من استجابة حقيقية في هذه الجلسة.",
                 )
               : t(
-                  "OpenAI · Real English and Arabic responses tested on the server. Sign in to chat.",
-                  "OpenAI · تم اختبار استجابات حقيقية بالعربية والإنجليزية على الخادم. سجل الدخول للمحادثة.",
+                  "Gemini · No live response has been verified yet.",
+                  "Gemini · لم يتم التحقق من استجابة مباشرة بعد.",
                 )}
           </li>
           <li>

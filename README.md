@@ -48,16 +48,17 @@ Prefer working locally? You need Node.js and npm — [install with nvm](https://
 git clone <this-repository-url>
 cd <repository-name>
 npm i
-npm run dev. 
+npm run dev.
 
 ```
+
 Phase 3: Real AI Assistant Integration
 
 Developing AOUN AI into a fully functional intelligent assistant.
 
 Key Features
 
-- Secure server-side OpenAI API integration.
+- Secure server-side Gemini API integration using the free-tier `gemini-2.5-flash` model.
 - Real Arabic and English AI conversations.
 - Automatic language detection.
 - Personalized goal planning.
@@ -66,10 +67,18 @@ Key Features
 - Preserve all existing features and four task sections.
 - Maintain the emerald green and gold design.
 - Secure API keys and prevent frontend exposure.
+- Keep Gemini credentials in deployment secrets as `GEMINI_API_KEY`; never commit or expose them in browser code.
+- Do not fall back to paid providers when the free-tier key or quota is unavailable.
 - No mock or predefined AI responses.
 
 Expected Outcome
 
-A functional bilingual AI assistant that understands user goals, generates personalized plans, and provides intelligent task recommendations.
+A functional bilingual AI assistant that understands user goals, generates personalized plans, and provides intelligent task recommendations. A real deployment requires a Google AI Studio free-tier API key configured as the server-side `GEMINI_API_KEY` secret; free-tier quotas apply.
+
+## Vercel deployment
+
+The Nitro build is configured for Vercel in `vite.config.ts`. Add `GEMINI_API_KEY` as a Vercel server environment variable for Production and Preview deployments. Gemini is the default provider; set `AOUN_AI_PROVIDER=lovable` only when an existing Lovable AI credential is intentionally configured.
+
+Never add API keys to `VITE_*` variables, source files, logs, or committed `.env` files.
 
 Project: AOUN AI – Your Intelligent Partner in Everyday Life.
