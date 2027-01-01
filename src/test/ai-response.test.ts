@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateAounReply } from "@/lib/ai.server";
 const gateway = vi.hoisted(() => ({ stream: vi.fn() }));
 vi.mock("@lovable.dev/ai-gateway", async (original) => ({
@@ -30,11 +30,27 @@ const input = {
   lang: "en" as const,
   messages: [{ role: "user" as const, text: "Help me study for 15 minutes each evening." }],
 };
+const originalGatewayKey = process.env.LOVABLE_API_KEY;
 beforeEach(() => {
+  process.env.LOVABLE_API_KEY = "test-only";
   gateway.stream.mockReset();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
+afterEach(() => {
+  if (originalGatewayKey === undefined) delete process.env.LOVABLE_API_KEY;
+  else process.env.LOVABLE_API_KEY = originalGatewayKey;
+});
 describe("AOUN real-response processing", () => {
+  it("reports missing gateway credentials without sending a request", async () => {
+    delete process.env.LOVABLE_API_KEY;
+
+    await expect(generateAounReply(input)).resolves.toEqual({
+      ok: false,
+      code: "configuration_error",
+    });
+    expect(gateway.stream).not.toHaveBeenCalled();
+  });
+
   it.each(["en", "ar"] as const)(
     "uses %s and the full conversation for a completed bilingual plan",
     async (lang) => {
