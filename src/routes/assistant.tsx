@@ -54,7 +54,7 @@ function Assistant() {
     setAiError,
   } = useAoun();
   const ask = useServerFn(askAoun);
-  const aiMutation = useMutation({ mutationFn: ask });
+  const aiMutation = useMutation({ mutationFn: ask, networkMode: "always", retry: false });
   const saved = tasks.flatMap((task) => (task.sourceKey ? [task.sourceKey] : []));
   const bottom = useRef<HTMLDivElement>(null);
   const chat = conversations.find((c) => c.id === activeChat);

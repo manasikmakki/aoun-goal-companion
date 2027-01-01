@@ -63,7 +63,7 @@ function useAppState() {
     queryFn: ({ pageParam }) => fetchTasks({ data: { offset: pageParam } }),
     initialPageParam: 0,
     getNextPageParam: (last, pages) =>
-      last.length === 50 ? pages.reduce((n, p) => n + p.length, 0) : undefined,
+      last.length > 0 ? pages.reduce((n, p) => n + p.length, 0) : undefined,
     enabled: authReady && !!user,
     retry: false,
   });

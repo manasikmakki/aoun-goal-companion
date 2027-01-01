@@ -1,10 +1,19 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 const fixtures = vi.hoisted(() => ({
   owner: "A" as string | null,
+  ask: vi.fn(),
   online: true,
   listener: null as null | ((event: string, session: { user: User } | null) => void),
   readAccount: vi.fn(),
@@ -28,7 +37,13 @@ function fakeUser(id: string): User {
   };
 }
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
-vi.mock("@tanstack/react-router", () => ({ useRouter: () => router, useHydrated: () => true }));
+vi.mock("@tanstack/react-router", async (original) => ({
+  ...(await original<typeof import("@tanstack/react-router")>()),
+  useRouter: () => router,
+  useHydrated: () => true,
+  Link: ({ children }: { children: ReactNode }) => <span>{children}</span>,
+}));
+vi.mock("@/lib/ai.functions", () => ({ askAoun: fixtures.ask }));
 const router = { invalidate: vi.fn() };
 vi.mock("@/lib/account-progress.functions", () => ({
   readAccountProgress: fixtures.readAccount,
@@ -70,6 +85,40 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 import { AounProvider, useAoun } from "@/components/aoun-context";
+import { Route as AssistantRoute } from "@/routes/assistant";
+import { TaskCard } from "@/components/task-card";
+import type { Task } from "@/lib/demo";
+const Assistant = AssistantRoute.options.component as ComponentType;
+const plan = {
+  title: "Evening study",
+  titleAr: "دراسة مسائية",
+  steps: ["Study 15 minutes", "Review notes"],
+  stepsAr: ["ادرس ١٥ دقيقة", "راجع الملاحظات"],
+};
+function TaskPanel() {
+  const { tasks } = useAoun();
+  return (
+    <>
+      {tasks.map((task) => (
+        <TaskCard key={`${task.starter ? "starter" : "saved"}-${task.id}`} task={task} detailed />
+      ))}
+    </>
+  );
+}
+function mountFlow() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  const view = render(
+    <QueryClientProvider client={client}>
+      <AounProvider>
+        <Assistant />
+        <TaskPanel />
+      </AounProvider>
+    </QueryClientProvider>,
+  );
+  return { ...view, client };
+}
 function mount() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -86,6 +135,11 @@ function mount() {
 beforeEach(() => {
   fixtures.owner = "A";
   fixtures.online = true;
+  onlineManager.setOnline(true);
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: () => {},
+  });
   fixtures.guest = 2;
   fixtures.accounts = new Map([
     ["A", 1],
@@ -111,6 +165,10 @@ beforeEach(() => {
     return [{ task_id: 4, done: fixtures.guest }];
   });
   fixtures.advanceGuest.mockImplementation(async () => ({ taskId: 4, done: ++fixtures.guest }));
+  fixtures.list.mockReset();
+  fixtures.save.mockReset();
+  fixtures.update.mockReset();
+  fixtures.ask.mockReset();
   fixtures.list.mockResolvedValue([]);
 });
 describe("account restoration and failure handling with isolated sessions", () => {
@@ -182,6 +240,157 @@ describe("account restoration and failure handling with isolated sessions", () =
     expect(fixtures.advanceAccount).not.toHaveBeenCalled();
     expect(fixtures.advanceGuest).toHaveBeenCalledOnce();
     expect(fixtures.accounts.get("A")).toBe(1);
+    app.unmount();
+    app.client.clear();
+  });
+});
+
+describe("isolated account task and AI interactions", () => {
+  it("saves a personalized plan, edits and completes it, and restores it in an independent session", async () => {
+    const records = new Map<string, Task[]>();
+    fixtures.ask.mockResolvedValue({
+      ok: true,
+      reply: "A plan for your 15-minute evenings.",
+      plan,
+      requestId: "isolated-plan",
+    });
+    fixtures.list.mockImplementation(async () =>
+      structuredClone(records.get(fixtures.owner ?? "") ?? []),
+    );
+    fixtures.save.mockImplementation(
+      async ({ data }: { data: { plan: typeof plan; sourceKey: string } }) => {
+        const owner = fixtures.owner ?? "";
+        const tasks = records.get(owner) ?? [];
+        if (!tasks.some((t) => t.sourceKey === data.sourceKey))
+          tasks.push({
+            id: 10,
+            ...data.plan,
+            category: "Personal goal",
+            categoryAr: "هدف شخصي",
+            due: "Anytime",
+            dueAr: "أي وقت",
+            done: 0,
+            sourceKey: data.sourceKey,
+          });
+        records.set(owner, tasks);
+        return { saved: true, ownerId: owner };
+      },
+    );
+    fixtures.update.mockImplementation(
+      async ({
+        data,
+      }: {
+        data: { action: string; id: number; title?: string; due?: string; expectedDone?: number };
+      }) => {
+        const owner = fixtures.owner ?? "";
+        const task = records.get(owner)?.find((t) => t.id === data.id);
+        if (!task) throw new Error("Unavailable");
+        if (data.action === "edit") {
+          task.title = data.title ?? task.title;
+          task.due = data.due ?? task.due;
+        } else if (task.done === data.expectedDone)
+          task.done = Math.min(task.steps.length, task.done + 1);
+        return { updated: true, ownerId: owner };
+      },
+    );
+    const first = mountFlow();
+    await waitFor(() => expect(screen.getByLabelText("Message AOUN")).toBeEnabled());
+    fireEvent.change(screen.getByLabelText("Message AOUN"), {
+      target: { value: "I can study 15 minutes each evening." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send message", exact: true }));
+    await screen.findByText("A plan for your 15-minute evenings.");
+    expect(fixtures.ask.mock.calls[0]?.[0]).toMatchObject({
+      data: {
+        lang: "en",
+        messages: [{ role: "user", text: "I can study 15 minutes each evening." }],
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add plan to My Tasks", exact: true }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Added to My Tasks", exact: true })).toBeDisabled(),
+    );
+    const card = screen
+      .getByRole("heading", { name: "Evening study", exact: true })
+      .closest("article")!;
+    fireEvent.click(within(card).getByRole("button", { name: "Edit task", exact: true }));
+    fireEvent.change(within(card).getByLabelText("Task title"), {
+      target: { value: "My evening practice" },
+    });
+    fireEvent.click(within(card).getByRole("button", { name: "Save changes", exact: true }));
+    await screen.findByRole("heading", { name: "My evening practice", exact: true });
+    for (const percent of [50, 100]) {
+      fireEvent.click(
+        within(card).getByRole("button", { name: "Complete next step", exact: true }),
+      );
+      await waitFor(() =>
+        expect(within(card).getByRole("progressbar")).toHaveAttribute(
+          "aria-valuenow",
+          String(percent),
+        ),
+      );
+      await waitFor(() => expect(fixtures.update).toHaveBeenCalledTimes(percent === 50 ? 2 : 3));
+    }
+    await waitFor(() =>
+      expect(
+        within(card).getByRole("button", { name: "Task completed", exact: true }),
+      ).toBeDisabled(),
+    );
+    first.unmount();
+    first.client.clear();
+    const second = mountFlow();
+    const restored = (
+      await screen.findByRole("heading", { name: "My evening practice", exact: true })
+    ).closest("article")!;
+    expect(within(restored).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100");
+    expect(records.get("B")).toBeUndefined();
+    second.unmount();
+    second.client.clear();
+  });
+  it("ends AI loading and preserves the message when the connection is offline", async () => {
+    fixtures.ask.mockRejectedValue(new Error("Isolated offline"));
+    const app = mountFlow();
+    await waitFor(() => expect(screen.getByLabelText("Message AOUN")).toBeEnabled());
+    onlineManager.setOnline(false);
+    fireEvent.change(screen.getByLabelText("Message AOUN"), {
+      target: { value: "My goal must not be lost." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send message", exact: true }));
+    try {
+      await waitFor(() => expect(fixtures.ask).toHaveBeenCalledOnce());
+      expect(await screen.findByRole("alert")).toHaveTextContent("Your message is preserved");
+      expect(screen.getByLabelText("Message AOUN")).toHaveValue("My goal must not be lost.");
+      expect(screen.getByRole("button", { name: "Send message", exact: true })).toBeEnabled();
+    } finally {
+      onlineManager.setOnline(true);
+      app.unmount();
+      app.client.clear();
+    }
+  });
+  it("continues loading saved tasks when a server page is shorter than 50 rows", async () => {
+    const task: Task = {
+      id: 10,
+      ...plan,
+      category: "Goal",
+      categoryAr: "هدف",
+      due: "Today",
+      dueAr: "اليوم",
+      done: 0,
+    };
+    fixtures.list.mockImplementation(async ({ data }: { data: { offset: number } }) =>
+      data.offset === 0 ? [task] : data.offset === 1 ? [{ ...task, id: 11 }] : [],
+    );
+    const app = mount();
+    await waitFor(() => expect(app.result.current.tasks.some((t) => !t.starter)).toBe(true));
+    expect(app.result.current.taskQuery.hasNextPage).toBe(true);
+    await act(async () => {
+      await app.result.current.taskQuery.fetchNextPage();
+    });
+    expect(app.result.current.tasks.filter((t) => !t.starter)).toHaveLength(2);
+    await act(async () => {
+      await app.result.current.taskQuery.fetchNextPage();
+    });
+    expect(app.result.current.taskQuery.hasNextPage).toBe(false);
     app.unmount();
     app.client.clear();
   });
