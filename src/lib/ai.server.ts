@@ -7,6 +7,11 @@ export async function generateAounReply(data: {
   lang: "en" | "ar";
   messages: { role: "user" | "assistant"; text: string }[];
 }): Promise<AIResult> {
+  if (!process.env.LOVABLE_API_KEY?.trim()) {
+    console.error("AOUN AI is not configured: LOVABLE_API_KEY is missing.");
+    return { ok: false, code: "configuration_error" };
+  }
+
   try {
     const stream = await streamResponse({
       model: "openai/gpt-6-astra",
