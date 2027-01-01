@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Completely isolated local PostgreSQL. Never uses Cloud credentials or auth accounts.
+if ! command -v postgres >/dev/null 2>&1; then
+  if ! command -v docker >/dev/null 2>&1; then
+    echo "PostgreSQL is required for this test (install PostgreSQL or Docker)." >&2
+    exit 1
+  fi
+  docker run --rm --network none -v "$PWD:/workspace:ro" -w /workspace postgres:16 \
+    bash scripts/test-task-privacy.sh
+  exit
+fi
 pgbin=$(dirname "$(readlink -f "$(command -v postgres)")")
 work=$(mktemp -d /tmp/aoun-privacy.XXXXXX)
 chmod 755 "$work"

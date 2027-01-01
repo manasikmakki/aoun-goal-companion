@@ -225,6 +225,39 @@ describe("account restoration and failure handling with isolated sessions", () =
     app.unmount();
     app.client.clear();
   });
+  it("queues progress and task saves while offline and resumes them after reconnecting", async () => {
+    const app = mount();
+    await waitFor(() => expect(app.result.current.tasks.find((t) => t.id === 4)?.done).toBe(1));
+    fixtures.save.mockResolvedValue({ saved: true, ownerId: "A" });
+    onlineManager.setOnline(false);
+
+    let progressSave!: Promise<unknown>;
+    let taskSave!: Promise<unknown>;
+    await act(async () => {
+      progressSave = app.result.current.browserMutation.mutateAsync({
+        data: { taskId: 4, expectedDone: 1 },
+      });
+      taskSave = app.result.current.saveMutation.mutateAsync({
+        data: { plan, sourceKey: "queued" },
+      });
+    });
+    await waitFor(() => {
+      expect(app.result.current.browserMutation.isPaused).toBe(true);
+      expect(app.result.current.saveMutation.isPaused).toBe(true);
+    });
+    expect(fixtures.advanceAccount).not.toHaveBeenCalled();
+    expect(fixtures.save).not.toHaveBeenCalled();
+
+    await act(async () => {
+      onlineManager.setOnline(true);
+      await Promise.all([progressSave, taskSave]);
+    });
+    expect(fixtures.advanceAccount).toHaveBeenCalledOnce();
+    expect(fixtures.save).toHaveBeenCalledOnce();
+    await waitFor(() => expect(app.result.current.tasks.find((t) => t.id === 4)?.done).toBe(2));
+    app.unmount();
+    app.client.clear();
+  });
   it("keeps guest progress separate after sign-out and never calls the account writer for guests", async () => {
     const app = mount();
     await waitFor(() => expect(app.result.current.tasks.find((t) => t.id === 4)?.done).toBe(1));
@@ -382,15 +415,16 @@ describe("isolated account task and AI interactions", () => {
     );
     const app = mount();
     await waitFor(() => expect(app.result.current.tasks.some((t) => !t.starter)).toBe(true));
+    await waitFor(() => expect(app.result.current.taskQuery.isFetching).toBe(false));
     expect(app.result.current.taskQuery.hasNextPage).toBe(true);
     await act(async () => {
       await app.result.current.taskQuery.fetchNextPage();
     });
-    expect(app.result.current.tasks.filter((t) => !t.starter)).toHaveLength(2);
+    await waitFor(() => expect(app.result.current.tasks.filter((t) => !t.starter)).toHaveLength(2));
     await act(async () => {
       await app.result.current.taskQuery.fetchNextPage();
     });
-    expect(app.result.current.taskQuery.hasNextPage).toBe(false);
+    await waitFor(() => expect(app.result.current.taskQuery.hasNextPage).toBe(false));
     app.unmount();
     app.client.clear();
   });

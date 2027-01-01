@@ -96,7 +96,7 @@ function useAppState() {
   const tasks: Task[] = [...starterTasks, ...(user ? (taskQuery.data?.pages.flat() ?? []) : [])];
   const accountMutation = useMutation({
     mutationFn: advanceAccount,
-    networkMode: "always",
+    networkMode: "online",
     onSuccess: (result) => {
       if (currentUser.current !== result.ownerId) return;
       qc.setQueryData<{ task_id: number; done: number }[]>(
@@ -115,7 +115,7 @@ function useAppState() {
   });
   const browserMutation = useMutation({
     mutationFn: advanceProgress,
-    networkMode: "always",
+    networkMode: "online",
     onSuccess: (result) => {
       qc.setQueryData<{ task_id: number; done: number }[]>(["browser-progress"], (previous) => [
         ...(previous ?? []).filter((p) => p.task_id !== result.taskId),
@@ -126,7 +126,7 @@ function useAppState() {
   });
   const saveMutation = useMutation({
     mutationFn: saveFn,
-    networkMode: "always",
+    networkMode: "online",
     onSuccess: (result) => {
       if (currentUser.current === result.ownerId)
         return qc.invalidateQueries({ queryKey: ["tasks", result.ownerId] });
@@ -135,7 +135,7 @@ function useAppState() {
   });
   const updateMutation = useMutation({
     mutationFn: updateFn,
-    networkMode: "always",
+    networkMode: "online",
     onSuccess: (result) => {
       if (currentUser.current === result.ownerId)
         return qc.invalidateQueries({ queryKey: ["tasks", result.ownerId] });
