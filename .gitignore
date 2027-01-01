@@ -12,13 +12,21 @@ dist
 dist-ssr
 .output
 .vinxi
+.vercel
 .tanstack/**
 .nitro
 *.local
 
+# Local environment files and private credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
 # Wrangler / Cloudflare
 .wrangler/
-.dev.vars
+.dev.vars*
 
 # Editor directories and files
 .vscode/*

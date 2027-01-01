@@ -31,7 +31,9 @@ const input = {
   messages: [{ role: "user" as const, text: "Help me study for 15 minutes each evening." }],
 };
 const originalGatewayKey = process.env.LOVABLE_API_KEY;
+const originalProvider = process.env.AOUN_AI_PROVIDER;
 beforeEach(() => {
+  process.env.AOUN_AI_PROVIDER = "lovable";
   process.env.LOVABLE_API_KEY = "test-only";
   gateway.stream.mockReset();
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -39,6 +41,8 @@ beforeEach(() => {
 afterEach(() => {
   if (originalGatewayKey === undefined) delete process.env.LOVABLE_API_KEY;
   else process.env.LOVABLE_API_KEY = originalGatewayKey;
+  if (originalProvider === undefined) delete process.env.AOUN_AI_PROVIDER;
+  else process.env.AOUN_AI_PROVIDER = originalProvider;
 });
 describe("AOUN real-response processing", () => {
   it("reports missing gateway credentials without sending a request", async () => {

@@ -21,7 +21,7 @@ export const Route = createFileRoute("/assistant")({
       { title: "AI Assistant — AOUN AI" },
       {
         name: "description",
-        content: "Explore your goals with OpenAI and personalized bilingual action plans.",
+        content: "Explore your goals with Gemini and personalized bilingual action plans.",
       },
       { property: "og:title", content: "AI Assistant — AOUN AI" },
       { property: "og:description", content: "Turn a goal into your next actionable step." },
@@ -141,11 +141,11 @@ function Assistant() {
         <Sparkles size={17} />
         {t(
           aiVerified
-            ? "OpenAI response verified in this session · Plans require your review. No autonomous actions."
-            : "Real English and Arabic OpenAI responses tested on the server. Sign in to chat. No autonomous actions.",
+            ? "Gemini response verified in this session · Plans require your review. No autonomous actions."
+            : "Gemini free-tier responses require a server-side API key. Sign in to chat. No autonomous actions.",
           aiVerified
-            ? "تم التحقق من استجابة OpenAI في هذه الجلسة · راجع الخطط. لا يوجد تنفيذ تلقائي."
-            : "تم اختبار استجابات OpenAI الحقيقية بالعربية والإنجليزية على الخادم. سجل الدخول للمحادثة. لا يوجد تنفيذ تلقائي.",
+            ? "تم التحقق من استجابة Gemini في هذه الجلسة · راجع الخطط. لا يوجد تنفيذ تلقائي."
+            : "تتطلب استجابات Gemini المجانية مفتاح API على الخادم. سجل الدخول للمحادثة. لا يوجد تنفيذ تلقائي.",
         )}
       </div>
       {authReady && !user && <SignIn />}
@@ -188,7 +188,7 @@ function Assistant() {
           <div className="chat-panel-head">
             <Sparkles size={19} />
             <strong>AOUN AI</strong>
-            <span>{t("OpenAI assistant", "مساعد OpenAI")}</span>
+            <span>{t("Gemini assistant", "مساعد Gemini")}</span>
           </div>
           <div className="messages" aria-live="polite">
             {!chat ? (
