@@ -3,7 +3,7 @@ import { useInfiniteQuery, useMutation, useQueryClient, useQuery } from "@tansta
 import { useServerFn } from "@tanstack/react-start";
 import { useRouter, useHydrated } from "@tanstack/react-router";
 import type { User } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
+import { getBrowserAuth, hasBrowserAuthConfig } from "@/lib/browser-auth";
 import { listTasks, saveTask, updateTask } from "@/lib/tasks.functions";
 import { readBrowserProgress, advanceBrowserProgress } from "@/lib/browser-progress.functions";
 import { readAccountProgress, advanceAccountProgress } from "@/lib/account-progress.functions";
@@ -13,6 +13,7 @@ function useAppState() {
   const [lang, setLang] = useState<Lang>("en");
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [authAvailable, setAuthAvailable] = useState(hasBrowserAuthConfig);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeChat, setActiveChat] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
@@ -30,9 +31,15 @@ function useAppState() {
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   }, [lang]);
   useEffect(() => {
+    const auth = getBrowserAuth();
+    if (!auth) {
+      setAuthAvailable(false);
+      setAuthReady(true);
+      return;
+    }
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
+    } = auth.onAuthStateChange((event, session) => {
       const next = session?.user ?? null;
       if ((next?.id ?? null) !== currentUser.current) {
         currentUser.current = next?.id ?? null;
@@ -145,7 +152,9 @@ function useAppState() {
   });
   async function signOut() {
     await qc.cancelQueries();
-    const { error } = await supabase.auth.signOut();
+    const auth = getBrowserAuth();
+    if (!auth) throw new Error("Account sign-in is unavailable in this preview.");
+    const { error } = await auth.signOut();
     if (error) throw new Error("Could not sign out. Please try again.");
     qc.removeQueries({ predicate: (query) => query.queryKey[0] !== "browser-progress" });
   }
@@ -154,6 +163,7 @@ function useAppState() {
     setLang,
     user,
     authReady,
+    authAvailable,
     currentUser,
     signOut,
     tasks,

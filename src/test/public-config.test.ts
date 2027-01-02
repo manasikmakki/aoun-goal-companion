@@ -1,37 +1,23 @@
 import { describe, expect, it, vi } from "vitest";
-const fixtures = vi.hoisted(() => ({ env: {} as Record<string, string> }));
-vi.mock("vite", () => ({ loadEnv: () => fixtures.env }));
+
 vi.mock("@lovable.dev/vite-tanstack-config", () => ({
-  defineConfig: (options: { vite: { define: Record<string, string> } }) => () => options.vite,
+  defineConfig: (options: Record<string, unknown>) => options,
 }));
+
 import config from "../../vite.config";
-function publicDefinitions(env: Record<string, string>) {
-  fixtures.env = env;
-  return config({ mode: "development", command: "serve" }) as unknown as {
-    define: Record<string, string>;
-  };
-}
+
 describe("preview public connection configuration", () => {
-  it("makes configured public bindings available when only server-named bindings exist", () => {
-    const result = publicDefinitions({
-      SUPABASE_URL: "https://cloud.example.invalid",
-      SUPABASE_PUBLISHABLE_KEY: "sb_publishable_isolated",
-      LOVABLE_API_KEY: "private-ai-isolated",
-      SUPABASE_SERVICE_ROLE_KEY: "private-admin-isolated",
+  it("keeps the supported static configuration and managed public environment injection", () => {
+    expect(config).toMatchObject({
+      nitro: { preset: "vercel" },
+      tanstackStart: { server: { entry: "server" } },
     });
-    expect(result.define["import.meta.env.VITE_SUPABASE_URL"]).toBe('"https://cloud.example.invalid"');
-    expect(result.define["import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY"]).toBe('"sb_publishable_isolated"');
-    expect(Object.keys(result.define)).toHaveLength(4);
-    expect(JSON.stringify(result)).not.toContain("private-");
+    expect(config).not.toHaveProperty("envDefine", false);
   });
-  it("preserves explicit browser bindings instead of replacing them with runtime addresses", () => {
-    const result = publicDefinitions({
-      VITE_SUPABASE_URL: "https://public.example.invalid",
-      VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_browser",
-      SUPABASE_URL: "http://runtime.invalid",
-      SUPABASE_PUBLISHABLE_KEY: "sb_publishable_runtime",
-    });
-    expect(result.define["import.meta.env.VITE_SUPABASE_URL"]).toBe('"https://public.example.invalid"');
-    expect(result.define["import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY"]).toBe('"sb_publishable_browser"');
+
+  it("does not embed server-only credentials through custom browser definitions", () => {
+    expect(config).not.toHaveProperty("vite.define");
+    expect(JSON.stringify(config)).not.toContain("SUPABASE_SERVICE_ROLE_KEY");
+    expect(JSON.stringify(config)).not.toContain("LOVABLE_API_KEY");
   });
 });

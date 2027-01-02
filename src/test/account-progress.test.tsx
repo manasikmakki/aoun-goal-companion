@@ -8,7 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentType, ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 const fixtures = vi.hoisted(() => ({
@@ -171,7 +171,23 @@ beforeEach(() => {
   fixtures.ask.mockReset();
   fixtures.list.mockResolvedValue([]);
 });
+afterEach(() => vi.unstubAllEnvs());
 describe("account restoration and failure handling with isolated sessions", () => {
+  it("keeps guest progress available when browser account settings are absent", async () => {
+    fixtures.owner = null;
+    vi.stubEnv("VITE_SUPABASE_URL", "");
+    vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "");
+    const app = mount();
+    await waitFor(() => expect(app.result.current.authReady).toBe(true));
+    expect(app.result.current.authAvailable).toBe(false);
+    expect(app.result.current.user).toBeNull();
+    await waitFor(() => expect(app.result.current.tasks.find((t) => t.id === 4)?.done).toBe(2));
+    expect(fixtures.readGuest).toHaveBeenCalledOnce();
+    expect(fixtures.readAccount).not.toHaveBeenCalled();
+    expect(fixtures.listener).toBeNull();
+    app.unmount();
+    app.client.clear();
+  });
   it("restores account progress in a second independent device context", async () => {
     const first = mount();
     await waitFor(() => expect(first.result.current.tasks.find((t) => t.id === 4)?.done).toBe(1));
@@ -343,9 +359,7 @@ describe("isolated account task and AI interactions", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Added to My Tasks" })).toBeDisabled(),
     );
-    const card = screen
-      .getByRole("heading", { name: "Evening study" })
-      .closest("article")!;
+    const card = screen.getByRole("heading", { name: "Evening study" }).closest("article")!;
     fireEvent.click(within(card).getByRole("button", { name: "Edit task" }));
     fireEvent.change(within(card).getByLabelText("Task title"), {
       target: { value: "My evening practice" },
@@ -353,9 +367,7 @@ describe("isolated account task and AI interactions", () => {
     fireEvent.click(within(card).getByRole("button", { name: "Save changes" }));
     await screen.findByRole("heading", { name: "My evening practice" });
     for (const percent of [50, 100]) {
-      fireEvent.click(
-        within(card).getByRole("button", { name: "Complete next step" }),
-      );
+      fireEvent.click(within(card).getByRole("button", { name: "Complete next step" }));
       await waitFor(() =>
         expect(within(card).getByRole("progressbar")).toHaveAttribute(
           "aria-valuenow",
@@ -365,16 +377,14 @@ describe("isolated account task and AI interactions", () => {
       await waitFor(() => expect(fixtures.update).toHaveBeenCalledTimes(percent === 50 ? 2 : 3));
     }
     await waitFor(() =>
-      expect(
-        within(card).getByRole("button", { name: "Task completed" }),
-      ).toBeDisabled(),
+      expect(within(card).getByRole("button", { name: "Task completed" })).toBeDisabled(),
     );
     first.unmount();
     first.client.clear();
     const second = mountFlow();
-    const restored = (
-      await screen.findByRole("heading", { name: "My evening practice" })
-    ).closest("article")!;
+    const restored = (await screen.findByRole("heading", { name: "My evening practice" })).closest(
+      "article",
+    )!;
     expect(within(restored).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100");
     expect(records.get("B")).toBeUndefined();
     second.unmount();

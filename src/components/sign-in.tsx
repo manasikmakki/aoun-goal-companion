@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Mail, LogOut, LoaderCircle } from "lucide-react";
 import { useAoun } from "./aoun-context";
-import { supabase } from "@/integrations/supabase/client";
+import { getBrowserAuth } from "@/lib/browser-auth";
 export function SignIn() {
-  const { t, user, authReady, signOut } = useAoun();
+  const { t, user, authReady, authAvailable, signOut } = useAoun();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -13,7 +13,9 @@ export function SignIn() {
     setError("");
     setNotice("");
     try {
-      const { error } = await supabase.auth.signInWithOtp({
+      const auth = getBrowserAuth();
+      if (!auth) throw new Error("Account sign-in is unavailable in this preview.");
+      const { error } = await auth.signInWithOtp({
         email: email.trim(),
         options: { emailRedirectTo: window.location.origin + "/settings" },
       });
@@ -43,6 +45,13 @@ export function SignIn() {
       </h2>
       {!authReady ? (
         <p role="status">{t("Checking your session…", "جارٍ التحقق من الجلسة…")}</p>
+      ) : !authAvailable ? (
+        <p role="alert">
+          {t(
+            "Account sign-in is unavailable in this preview. Guest tasks and progress remain available.",
+            "تسجيل الدخول غير متاح في هذه المعاينة. تبقى مهام الضيف وتقدمه متاحين.",
+          )}
+        </p>
       ) : user ? (
         <>
           <p>
