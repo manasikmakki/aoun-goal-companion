@@ -82,3 +82,11 @@ The Nitro build is configured for Vercel in `vite.config.ts`. Add `GEMINI_API_KE
 Never add API keys to `VITE_*` variables, source files, logs, or committed `.env` files.
 
 Project: AOUN AI – Your Intelligent Partner in Everyday Life.
+...
+Project Founder
+
+AOUN AI – Intelligent Assistant
+
+Founded and Created by: Manasik Makki Abdalla Albagr
+
+All project rights are reserved by its founder.
