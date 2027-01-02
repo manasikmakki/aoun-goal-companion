@@ -9,3 +9,8 @@
 
 # Awaiting verification
 - [ ] Full signed-in chat → save plan → edit/complete → restore on another device needs an authorized account session. No live test users or real-account changes are authorized; server AI, account behavior and privacy were tested separately.
+
+# Display stability repair
+- [x] Fix outstanding type errors and verify configured Cloud connection.
+- [x] Check all five pages, guest progress restoration, mobile display and Arabic RTL.
+- [x] Run all 40 existing isolated tests without changing live accounts or publishing.

@@ -331,7 +331,7 @@ describe("isolated account task and AI interactions", () => {
     fireEvent.change(screen.getByLabelText("Message AOUN"), {
       target: { value: "I can study 15 minutes each evening." },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Send message", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
     await screen.findByText("A plan for your 15-minute evenings.");
     expect(fixtures.ask.mock.calls[0]?.[0]).toMatchObject({
       data: {
@@ -339,22 +339,22 @@ describe("isolated account task and AI interactions", () => {
         messages: [{ role: "user", text: "I can study 15 minutes each evening." }],
       },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Add plan to My Tasks", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Add plan to My Tasks" }));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Added to My Tasks", exact: true })).toBeDisabled(),
+      expect(screen.getByRole("button", { name: "Added to My Tasks" })).toBeDisabled(),
     );
     const card = screen
-      .getByRole("heading", { name: "Evening study", exact: true })
+      .getByRole("heading", { name: "Evening study" })
       .closest("article")!;
-    fireEvent.click(within(card).getByRole("button", { name: "Edit task", exact: true }));
+    fireEvent.click(within(card).getByRole("button", { name: "Edit task" }));
     fireEvent.change(within(card).getByLabelText("Task title"), {
       target: { value: "My evening practice" },
     });
-    fireEvent.click(within(card).getByRole("button", { name: "Save changes", exact: true }));
-    await screen.findByRole("heading", { name: "My evening practice", exact: true });
+    fireEvent.click(within(card).getByRole("button", { name: "Save changes" }));
+    await screen.findByRole("heading", { name: "My evening practice" });
     for (const percent of [50, 100]) {
       fireEvent.click(
-        within(card).getByRole("button", { name: "Complete next step", exact: true }),
+        within(card).getByRole("button", { name: "Complete next step" }),
       );
       await waitFor(() =>
         expect(within(card).getByRole("progressbar")).toHaveAttribute(
@@ -366,14 +366,14 @@ describe("isolated account task and AI interactions", () => {
     }
     await waitFor(() =>
       expect(
-        within(card).getByRole("button", { name: "Task completed", exact: true }),
+        within(card).getByRole("button", { name: "Task completed" }),
       ).toBeDisabled(),
     );
     first.unmount();
     first.client.clear();
     const second = mountFlow();
     const restored = (
-      await screen.findByRole("heading", { name: "My evening practice", exact: true })
+      await screen.findByRole("heading", { name: "My evening practice" })
     ).closest("article")!;
     expect(within(restored).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100");
     expect(records.get("B")).toBeUndefined();
@@ -388,12 +388,12 @@ describe("isolated account task and AI interactions", () => {
     fireEvent.change(screen.getByLabelText("Message AOUN"), {
       target: { value: "My goal must not be lost." },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Send message", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
     try {
       await waitFor(() => expect(fixtures.ask).toHaveBeenCalledOnce());
       expect(await screen.findByRole("alert")).toHaveTextContent("Your message is preserved");
       expect(screen.getByLabelText("Message AOUN")).toHaveValue("My goal must not be lost.");
-      expect(screen.getByRole("button", { name: "Send message", exact: true })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
     } finally {
       onlineManager.setOnline(true);
       app.unmount();

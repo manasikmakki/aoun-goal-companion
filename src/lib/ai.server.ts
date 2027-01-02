@@ -31,14 +31,14 @@ type AounInput = {
   messages: { role: "user" | "assistant"; text: string }[];
 };
 export async function generateAounReply(data: AounInput): Promise<AIResult> {
-  const provider = process.env.AOUN_AI_PROVIDER?.trim().toLowerCase() || "gemini";
+  const provider = process.env["AOUN_AI_PROVIDER"]?.trim().toLowerCase() || "gemini";
   if (provider === "gemini") return generateGeminiReply(data);
   if (provider === "lovable") return generateLovableReply(data);
   console.error("AOUN AI provider is not supported.");
   return { ok: false, code: "configuration_error" };
 }
 async function generateGeminiReply(data: AounInput): Promise<AIResult> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const apiKey = process.env["GEMINI_API_KEY"]?.trim();
   if (!apiKey) {
     console.error("AOUN AI is not configured: GEMINI_API_KEY is missing.");
     return { ok: false, code: "configuration_error" };
@@ -109,7 +109,7 @@ async function generateGeminiReply(data: AounInput): Promise<AIResult> {
   }
 }
 async function generateLovableReply(data: AounInput): Promise<AIResult> {
-  if (!process.env.LOVABLE_API_KEY?.trim()) {
+  if (!process.env["LOVABLE_API_KEY"]?.trim()) {
     console.error("AOUN AI is not configured: LOVABLE_API_KEY is missing.");
     return { ok: false, code: "configuration_error" };
   }

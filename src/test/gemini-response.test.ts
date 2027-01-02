@@ -25,9 +25,9 @@ const input = {
 };
 const endpoint =
   "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
-const originalGeminiKey = process.env.GEMINI_API_KEY;
-const originalGatewayKey = process.env.LOVABLE_API_KEY;
-const originalProvider = process.env.AOUN_AI_PROVIDER;
+const originalGeminiKey = process.env["GEMINI_API_KEY"];
+const originalGatewayKey = process.env["LOVABLE_API_KEY"];
+const originalProvider = process.env["AOUN_AI_PROVIDER"];
 function response(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -45,9 +45,9 @@ function completed(body: unknown) {
   };
 }
 beforeEach(() => {
-  process.env.AOUN_AI_PROVIDER = "gemini";
-  process.env.GEMINI_API_KEY = "test-only";
-  delete process.env.LOVABLE_API_KEY;
+  process.env["AOUN_AI_PROVIDER"] = "gemini";
+  process.env["GEMINI_API_KEY"] = "test-only";
+  delete process.env["LOVABLE_API_KEY"];
   provider.fetch.mockReset();
   gateway.stream.mockReset();
   vi.stubGlobal("fetch", provider.fetch);
@@ -55,12 +55,12 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  if (originalGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
-  else process.env.GEMINI_API_KEY = originalGeminiKey;
-  if (originalGatewayKey === undefined) delete process.env.LOVABLE_API_KEY;
-  else process.env.LOVABLE_API_KEY = originalGatewayKey;
-  if (originalProvider === undefined) delete process.env.AOUN_AI_PROVIDER;
-  else process.env.AOUN_AI_PROVIDER = originalProvider;
+  if (originalGeminiKey === undefined) delete process.env["GEMINI_API_KEY"];
+  else process.env["GEMINI_API_KEY"] = originalGeminiKey;
+  if (originalGatewayKey === undefined) delete process.env["LOVABLE_API_KEY"];
+  else process.env["LOVABLE_API_KEY"] = originalGatewayKey;
+  if (originalProvider === undefined) delete process.env["AOUN_AI_PROVIDER"];
+  else process.env["AOUN_AI_PROVIDER"] = originalProvider;
 });
 describe("AOUN Gemini free-tier provider", () => {
   it.each(["en", "ar"] as const)(
@@ -95,8 +95,8 @@ describe("AOUN Gemini free-tier provider", () => {
     },
   );
   it("does not call a paid fallback when the Gemini key is missing", async () => {
-    delete process.env.GEMINI_API_KEY;
-    process.env.LOVABLE_API_KEY = "test-only";
+    delete process.env["GEMINI_API_KEY"];
+    process.env["LOVABLE_API_KEY"] = "test-only";
 
     await expect(generateAounReply(input)).resolves.toEqual({
       ok: false,
